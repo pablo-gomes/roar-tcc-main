@@ -1,0 +1,991 @@
+﻿<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROAR â€” RelatÃ³rios de Desempenho</title>
+    <meta name="description" content="Dashboard completo de desempenho individual de cada aluno na plataforma ROAR.">
+    <link rel="stylesheet" href="../public/css/global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/4.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <style>
+        /* â”€â”€ Sidebar professor â”€â”€ */
+        .sidebar { background: #1e3a5f; border-right-color: rgba(255,255,255,0.10); }
+        .sidebar__logo { filter: brightness(10); }
+        .sidebar__toggle { color: rgba(255,255,255,0.6); }
+        .sidebar__toggle:hover { color: #fff; }
+        .sidebar__link { color: rgba(255,255,255,0.75); }
+        .sidebar__link:hover { background: rgba(255,255,255,0.10); color: #fff; }
+        .sidebar__link.active { background: rgba(133,199,242,0.30); color: #fff; font-weight: 600; }
+        .sidebar__link i { color: inherit; }
+
+        /* â”€â”€ Layout: seletor lateral + dashboard â”€â”€ */
+        .rel-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+            gap: var(--space-xl);
+            align-items: start;
+            width: 100%;
+        }
+        .rel-layout > *, .dashboard-area, .grid-2 > *, .chart-card { min-width: 0; }
+        @media (max-width: 1100px) {
+            .rel-layout { grid-template-columns: 1fr; }
+            .student-sidebar { display: none; }
+        }
+
+        /* â”€â”€ Painel lateral de seleÃ§Ã£o de aluno â”€â”€ */
+        .student-sidebar {
+            background: var(--c-card);
+            border-radius: var(--r-xl);
+            border: 1px solid var(--c-border);
+            overflow: hidden;
+            position: sticky;
+            top: 20px;
+        }
+        .student-sidebar__header {
+            padding: var(--space-md) var(--space-lg);
+            border-bottom: 1px solid var(--c-border);
+            font-size: 0.78rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--c-text-soft);
+        }
+        .student-sidebar__list { padding: var(--space-sm); }
+        .student-item {
+            display: flex; align-items: center;
+            gap: var(--space-sm);
+            padding: 10px var(--space-sm);
+            border-radius: var(--r-md);
+            cursor: pointer;
+            transition: all var(--t-fast);
+            position: relative;
+        }
+        .student-item:hover { background: rgba(133,199,242,0.10); }
+        .student-item.active {
+            background: rgba(133,199,242,0.20);
+            border-left: 3px solid var(--c-blue-mid);
+        }
+        .student-item.active .si-name { color: var(--c-blue-dark); font-weight: 700; }
+        .si-av {
+            width: 36px; height: 36px;
+            border-radius: var(--r-full);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.85rem; font-weight: 700; color: #fff;
+            flex-shrink: 0;
+        }
+        .si-name { font-size: 0.85rem; font-weight: 600; color: var(--c-text); }
+        .si-turma { font-size: 0.7rem; color: var(--c-text-soft); }
+        .si-prog {
+            margin-left: auto;
+            font-size: 0.72rem; font-weight: 800;
+            color: var(--c-blue-dark);
+        }
+
+        /* â”€â”€ Dashboard do aluno â”€â”€ */
+        .dashboard-area { display: flex; flex-direction: column; gap: var(--space-lg); }
+
+        /* Hero card do aluno */
+        .aluno-hero {
+            background: var(--c-card);
+            border-radius: var(--r-xl);
+            border: 1px solid var(--c-border);
+            padding: var(--space-xl);
+            position: relative; overflow: hidden;
+        }
+        .aluno-hero::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 5px;
+        }
+        .hero-lvl1::before { background: linear-gradient(90deg,#44F698,#22d3ee); }
+        .hero-lvl2::before { background: linear-gradient(90deg,#85C7F2,#3B82F6); }
+        .hero-lvl3::before { background: linear-gradient(90deg,#a855f7,#ec4899); }
+        .aluno-hero__top {
+            display: flex; align-items: center;
+            gap: var(--space-lg); margin-bottom: var(--space-xl);
+            flex-wrap: wrap;
+        }
+        .hero-av {
+            width: 72px; height: 72px;
+            border-radius: var(--r-full);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.6rem; font-weight: 800; color: #fff;
+            flex-shrink: 0;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+        }
+        .hero-info { flex: 1; }
+        .hero-info__name { font-size: 1.3rem; font-weight: 800; color: var(--c-text); }
+        .hero-info__meta { font-size: 0.82rem; color: var(--c-text-soft); margin-top: 2px; }
+        .nivel-tag {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 4px 14px; border-radius: var(--r-full);
+            font-size: 0.72rem; font-weight: 700; margin-top: 6px;
+        }
+        .tag-1 { background: rgba(68,246,152,0.18); color: #1a7c49; }
+        .tag-2 { background: rgba(133,199,242,0.25); color: #1e5a9e; }
+        .tag-3 { background: rgba(168,85,247,0.18); color: #7c3aed; }
+
+        /* Grid de KPIs no hero */
+        .hero-kpis {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px,1fr));
+            gap: var(--space-sm);
+        }
+        .kpi {
+            background: rgba(0,0,0,0.03);
+            border-radius: var(--r-md);
+            padding: var(--space-md) var(--space-sm);
+            text-align: center;
+        }
+        .kpi__icon { font-size: 1.1rem; margin-bottom: 4px; }
+        .kpi__val { font-size: 1.2rem; font-weight: 800; color: var(--c-blue-dark); }
+        .kpi__lbl { font-size: 0.65rem; font-weight: 600; color: var(--c-text-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+
+        /* â”€â”€ GrÃ¡ficos em linha (sparkline CSS) â”€â”€ */
+        .chart-card {
+            background: var(--c-card);
+            border-radius: var(--r-xl);
+            border: 1px solid var(--c-border);
+            padding: var(--space-xl);
+        }
+        .chart-title {
+            font-size: 0.9rem; font-weight: 700; color: var(--c-text);
+            margin-bottom: var(--space-md);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .chart-title i { color: var(--c-blue-dark); }
+
+        /* GrÃ¡fico de barras CSS */
+        .bar-chart {
+            display: flex; align-items: flex-end;
+            gap: 10px; height: 160px;
+            border-bottom: 2px solid var(--c-border);
+            padding-bottom: 0;
+        }
+        .bc-col {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: flex-end; gap: 6px;
+        }
+        .bc-bars {
+            width: 100%; height: 150px;
+            display: flex; align-items: flex-end; gap: 3px;
+        }
+        .bc-bar {
+            flex: 1; border-radius: 5px 5px 0 0;
+            transition: height 0.9s cubic-bezier(0.34,1.56,0.64,1);
+            min-height: 4px; cursor: pointer;
+        }
+        .bc-bar.ac { background: rgba(68,246,152,0.65); }
+        .bc-bar.ac:hover { background: #1a7c49; }
+        .bc-bar.er { background: rgba(239,68,68,0.50); }
+        .bc-bar.er:hover { background: #b91c1c; }
+        .bc-lbl {
+            font-size: 0.6rem; color: var(--c-text-soft);
+            font-weight: 600; text-align: center; line-height: 1.2;
+        }
+        .chart-legend {
+            display: flex; gap: var(--space-md);
+            font-size: 0.75rem; color: var(--c-text-soft);
+            margin-top: var(--space-sm);
+        }
+        .leg-dot {
+            width: 10px; height: 10px; border-radius: 2px;
+            display: inline-block; margin-right: 4px; vertical-align: middle;
+        }
+
+        /* GrÃ¡fico de rosca CSS (donut fake com conic-gradient) */
+        .donut-wrap {
+            display: flex; align-items: center; gap: var(--space-xl);
+            flex-wrap: wrap;
+        }
+        .donut {
+            width: 130px; height: 130px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            position: relative;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .donut__center {
+            position: absolute;
+            inset: 18px;
+            background: var(--c-card);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            flex-direction: column;
+        }
+        .donut__pct { font-size: 1.2rem; font-weight: 800; color: var(--c-blue-dark); }
+        .donut__sub { font-size: 0.62rem; color: var(--c-text-soft); font-weight: 600; }
+        .donut-legend { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        .dl-item { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
+        .dl-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+        .dl-name { color: var(--c-text); flex: 1; }
+        .dl-val { font-weight: 700; color: var(--c-blue-dark); }
+
+        /* GrÃ¡fico de barras horizontais */
+        .hbar-list { display: flex; flex-direction: column; gap: 10px; }
+        .hbar-item { display: flex; align-items: center; gap: var(--space-sm); }
+        .hbar-lbl { font-size: 0.78rem; font-weight: 600; color: var(--c-text); width: 130px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hbar-track {
+            flex: 1; height: 10px;
+            background: rgba(0,0,0,0.05);
+            border-radius: var(--r-full); overflow: hidden;
+        }
+        .hbar-fill {
+            height: 100%; border-radius: var(--r-full);
+            transition: width 0.8s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .hbar-val { font-size: 0.72rem; font-weight: 800; color: var(--c-text-soft); width: 36px; text-align: right; }
+
+        /* Tabela de detalhes */
+        .detail-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+        .detail-table th {
+            text-align: left; padding: var(--space-sm) var(--space-md);
+            font-size: 0.7rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--c-text-soft);
+            border-bottom: 2px solid var(--c-border);
+        }
+        .detail-table td {
+            padding: var(--space-sm) var(--space-md);
+            border-bottom: 1px solid var(--c-border-subtle);
+            color: var(--c-text); vertical-align: middle;
+        }
+        .detail-table tr:last-child td { border-bottom: none; }
+        .detail-table tr:hover td { background: rgba(133,199,242,0.06); }
+        .pct-mini-wrap { width: 70px; height: 6px; background: var(--c-border); border-radius: var(--r-full); overflow: hidden; }
+        .pct-mini { height: 100%; border-radius: var(--r-full); }
+        .pct-g { background: #44F698; }
+        .pct-y { background: #f59e0b; }
+        .pct-r { background: #ef4444; }
+        .pill {
+            display: inline-flex; align-items: center; gap: 3px;
+            padding: 2px 9px; border-radius: var(--r-full);
+            font-size: 0.68rem; font-weight: 700;
+        }
+        .pill-done { background: rgba(68,246,152,0.18); color: #1a7c49; }
+        .pill-prog { background: rgba(245,158,11,0.18); color: #b07000; }
+        .pill-none { background: rgba(148,163,184,0.18); color: #475569; }
+
+        /* Linha tempo: timeline de atividades */
+        .timeline { display: flex; flex-direction: column; gap: 0; }
+        .tl-item { display: flex; gap: var(--space-md); padding: 10px 0; }
+        .tl-item + .tl-item { border-top: 1px solid var(--c-border-subtle); }
+        .tl-dot-col { display: flex; flex-direction: column; align-items: center; }
+        .tl-dot {
+            width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+            margin-top: 5px;
+        }
+        .tl-content { flex: 1; }
+        .tl-act { font-size: 0.83rem; font-weight: 600; color: var(--c-text); }
+        .tl-sub { font-size: 0.73rem; color: var(--c-text-soft); }
+
+        /* Cards de pontos fortes / fracos */
+        .insight-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+        @media (max-width: 600px) { .insight-grid { grid-template-columns: 1fr; } }
+        .insight-card {
+            border-radius: var(--r-lg); padding: var(--space-md);
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .insight-card--forte { background: rgba(68,246,152,0.10); border: 1px solid rgba(68,246,152,0.30); }
+        .insight-card--fraco { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); }
+        .insight-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+        .insight-card--forte .insight-title { color: #1a7c49; }
+        .insight-card--fraco .insight-title { color: #b91c1c; }
+        .insight-item { font-size: 0.8rem; color: var(--c-text); display: flex; align-items: center; gap: 6px; }
+        .insight-item i { font-size: 0.75rem; }
+
+        /* BotÃ£o imprimir */
+        .print-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 18px; border-radius: var(--r-full);
+            border: 1.5px solid var(--c-border);
+            background: var(--c-card); font-family: 'Poppins', sans-serif;
+            font-size: 0.83rem; font-weight: 600; color: var(--c-text-soft);
+            cursor: pointer; transition: all var(--t-fast);
+        }
+        .print-btn:hover { border-color: var(--c-blue-mid); color: var(--c-blue-dark); }
+
+        /* Toast */
+        #toast-container { position:fixed;bottom:var(--space-xl);right:var(--space-xl);z-index:9999;display:flex;flex-direction:column;gap:var(--space-sm); }
+
+        /* Seletor mobile */
+        .mobile-student-sel {
+            display: none;
+            padding: 10px var(--space-md);
+            border: 1.5px solid var(--c-border);
+            border-radius: var(--r-md);
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.88rem;
+            background: var(--c-card); color: var(--c-text);
+            width: 100%; margin-bottom: var(--space-lg);
+            cursor: pointer;
+        }
+        @media (max-width: 1100px) { .mobile-student-sel { display: block; } }
+
+        /* Evita que elementos internos ultrapassem a largura disponível. */
+        .aluno-hero, .chart-card { overflow-wrap: anywhere; }
+
+        @media (max-width: 700px) {
+            .navbar { flex-wrap: wrap; gap: var(--space-sm); }
+            .navbar__right { width: 100%; justify-content: flex-end; }
+            .aluno-hero, .chart-card { padding: var(--space-md); }
+            .aluno-hero__top { gap: var(--space-md); margin-bottom: var(--space-md); }
+            .hero-info { min-width: 0; }
+            .hero-info__name { overflow-wrap: anywhere; }
+            .hero-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .donut-wrap { gap: var(--space-md); }
+            .hbar-lbl { width: 92px; }
+
+            .detail-table, .detail-table tbody, .detail-table tr, .detail-table td { display: block; width: 100%; }
+            .detail-table thead { display: none; }
+            .detail-table tr { padding: var(--space-sm) 0; border-bottom: 1px solid var(--c-border); }
+            .detail-table tr:last-child { border-bottom: 0; }
+            .detail-table td {
+                display: grid;
+                grid-template-columns: minmax(88px, 0.8fr) minmax(0, 1.2fr);
+                gap: var(--space-sm);
+                align-items: center;
+                padding: 7px 0;
+                border: 0;
+                text-align: left !important;
+            }
+            .detail-table td::before {
+                content: attr(data-label);
+                font-size: 0.68rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                color: var(--c-text-soft);
+            }
+            .detail-table td > div { justify-content: flex-start; }
+        }
+
+        @media (max-width: 420px) {
+            .navbar__right { gap: var(--space-sm) !important; }
+            .print-btn { padding: 8px 10px; font-size: 0.72rem; }
+            .hero-av { width: 56px; height: 56px; font-size: 1.25rem; }
+        }
+
+        @media print {
+            .sidebar, .navbar, .student-sidebar, .mobile-student-sel, .print-btn, #toast-container { display: none !important; }
+            .main-content { margin: 0 !important; }
+            .rel-layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- SIDEBAR PROFESSOR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__logo-wrap">
+            <img src="../public/assets/imagens/logo.png" alt="Logo ROAR" class="sidebar__logo" onclick="window.location.href='home.html'">
+            <button class="sidebar__toggle" id="sidebarToggle" aria-label="Minimizar menu"><i class="fi fi-br-menu-burger"></i></button>
+        </div>
+        <nav class="sidebar__nav">
+            <a href="home.html"       class="sidebar__link"><i class="fi fi-br-home"></i><span>In&iacute;cio</span></a>
+            <a href="alunos.html"     class="sidebar__link"><i class="fi fi-br-users"></i><span>Alunos</span></a>
+            <a href="atividades.html" class="sidebar__link"><i class="fi fi-br-puzzle-pieces"></i><span>Atividades</span></a>
+            <a href="relatorios.html" class="sidebar__link active"><i class="fi fi-br-chart-simple"></i><span>Relat&oacute;rios</span></a>
+            <a href="perfil.html"     class="sidebar__link"><i class="fi fi-br-user"></i><span>Perfil</span></a>
+        </nav>
+        <div class="sidebar__footer">
+            <a href="login.html" class="sidebar__link"><i class="fi fi-br-exit"></i><span>Sair</span></a>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-content">
+        <header class="navbar">
+            <div style="display:flex;align-items:center;gap:var(--space-md)">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu"><i class="fi fi-br-menu-burger"></i></button>
+                <div class="navbar__page-title">
+                    <h1>Relat&oacute;rios <span style="color:var(--c-blue-dark)">de Desempenho</span></h1>
+                    <p>Dashboard individual por aluno com gr&aacute;ficos e an&aacute;lise pedag&oacute;gica.</p>
+                </div>
+            </div>
+            <div class="navbar__right" style="display:flex;align-items:center;gap:var(--space-md);">
+                <button class="print-btn" onclick="window.print()">
+                    <i class="fi fi-br-print"></i> Imprimir Relat&oacute;rio
+                </button>
+                <button class="navbar__icon-btn" id="btnNotif" aria-label="Notifica&ccedil;&otilde;es" style="position:relative">
+                    <i class="fi fi-br-bell"></i>
+                    <span style="position:absolute;top:8px;right:8px;width:8px;height:8px;background:#ef4444;border-radius:50%"></span>
+                </button>
+                <div class="navbar__avatar" style="background:#1e3a5f;color:#fff" title="Perfil">A</div>
+            </div>
+        </header>
+
+        <div class="page-body fade-in">
+
+            <!-- Seletor mobile -->
+            <select class="mobile-student-sel" id="mobileSel" onchange="selecionarAluno(parseInt(this.value))"></select>
+
+            <div class="rel-layout">
+
+                <!-- Painel lateral -->
+                <div class="student-sidebar">
+                    <div class="student-sidebar__header">Selecionar Aluno</div>
+                    <div class="student-sidebar__list" id="studentList"></div>
+                </div>
+
+                <!-- Dashboard principal -->
+                <div class="dashboard-area" id="dashboardArea">
+                    <!-- populado via JS -->
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+// ================================================================
+// DADOS
+// ================================================================
+const AVATAR_COLORS = [
+    '#244D8C','#1a7c49','#7c3aed','#b07000',
+    '#1F6CE3','#0e7490','#be185d','#c2410c',
+];
+const NIVEL_INFO = {
+    1: { text: 'N\u00edvel 1 \u2014 Visual Puro',     cls: 'tag-1', heroCls: 'hero-lvl1', color: '#1a7c49' },
+    2: { text: 'N\u00edvel 2 \u2014 Aprendiz Guiado', cls: 'tag-2', heroCls: 'hero-lvl2', color: '#1e5a9e' },
+    3: { text: 'N\u00edvel 3 \u2014 Autonomia',        cls: 'tag-3', heroCls: 'hero-lvl3', color: '#7c3aed' },
+};
+
+const studentsData = [
+    {
+        id:1, name:'Leandro Matos',   turma:'A', nivel:1, xp:1240, prog:70,  last:'Hoje',
+        avatarColor: AVATAR_COLORS[0],
+        streakDias: 5, totalSessoes: 18, tempoMedio: 12,
+        historicoSemana: [60, 75, 55, 80, 70, 65, 70],
+        atividades: [
+            { nome:'Partes do Corpo', tipo:'Arraste',    acertos:8,  erros:2, xp:50,  status:'done', data:'08/08' },
+            { nome:'Cores B\u00e1sicas',   tipo:'Sele\u00e7\u00e3o',    acertos:6,  erros:4, xp:40,  status:'done', data:'09/08' },
+            { nome:'Emo\u00e7\u00f5es',         tipo:'Associa\u00e7\u00e3o', acertos:5,  erros:3, xp:35,  status:'done', data:'10/08' },
+            { nome:'Animais',         tipo:'Input',      acertos:7,  erros:3, xp:40,  status:'done', data:'11/08' },
+            { nome:'N\u00fameros 1-10',    tipo:'Sequ\u00eancia',  acertos:3,  erros:7, xp:15,  status:'prog', data:'12/08' },
+            { nome:'Frutas',          tipo:'Arraste',    acertos:0,  erros:0, xp:0,   status:'none', data:'\u2014'  },
+        ]
+    },
+    {
+        id:2, name:'Ana Clara Souza', turma:'A', nivel:3, xp:1850, prog:92,  last:'Hoje',
+        avatarColor: AVATAR_COLORS[1],
+        streakDias: 14, totalSessoes: 34, tempoMedio: 22,
+        historicoSemana: [85, 90, 88, 95, 92, 88, 92],
+        atividades: [
+            { nome:'Partes do Corpo', tipo:'Arraste',    acertos:10, erros:0, xp:50,  status:'done', data:'06/08' },
+            { nome:'Cores B\u00e1sicas',   tipo:'Sele\u00e7\u00e3o',    acertos:9,  erros:1, xp:40,  status:'done', data:'07/08' },
+            { nome:'Emo\u00e7\u00f5es',         tipo:'Associa\u00e7\u00e3o', acertos:8,  erros:2, xp:38,  status:'done', data:'09/08' },
+            { nome:'Animais',         tipo:'Input',      acertos:10, erros:0, xp:45,  status:'done', data:'10/08' },
+            { nome:'N\u00fameros 1-10',    tipo:'Sequ\u00eancia',  acertos:9,  erros:1, xp:48,  status:'done', data:'11/08' },
+            { nome:'Frutas',          tipo:'Arraste',    acertos:8,  erros:2, xp:40,  status:'done', data:'13/08' },
+        ]
+    },
+    {
+        id:3, name:'Bruno Ferreira',  turma:'A', nivel:2, xp:1620, prog:55,  last:'Ontem',
+        avatarColor: AVATAR_COLORS[2],
+        streakDias: 2, totalSessoes: 12, tempoMedio: 9,
+        historicoSemana: [50, 60, 45, 55, 40, 55, 55],
+        atividades: [
+            { nome:'Partes do Corpo', tipo:'Arraste',    acertos:7,  erros:3, xp:40,  status:'done', data:'07/08' },
+            { nome:'Cores B\u00e1sicas',   tipo:'Sele\u00e7\u00e3o',    acertos:4,  erros:6, xp:22,  status:'done', data:'08/08' },
+            { nome:'Emo\u00e7\u00f5es',         tipo:'Associa\u00e7\u00e3o', acertos:5,  erros:5, xp:25,  status:'done', data:'10/08' },
+            { nome:'Animais',         tipo:'Input',      acertos:2,  erros:8, xp:10,  status:'prog', data:'11/08' },
+            { nome:'N\u00fameros 1-10',    tipo:'Sequ\u00eancia',  acertos:0,  erros:0, xp:0,   status:'none', data:'\u2014'  },
+            { nome:'Frutas',          tipo:'Arraste',    acertos:0,  erros:0, xp:0,   status:'none', data:'\u2014'  },
+        ]
+    },
+    {
+        id:4, name:'Mariana Lima',    turma:'A', nivel:2, xp:980,  prog:80,  last:'Hoje',
+        avatarColor: AVATAR_COLORS[3],
+        streakDias: 7, totalSessoes: 20, tempoMedio: 15,
+        historicoSemana: [75, 80, 78, 82, 79, 80, 80],
+        atividades: [
+            { nome:'Partes do Corpo', tipo:'Arraste',    acertos:9,  erros:1, xp:50,  status:'done', data:'08/08' },
+            { nome:'Cores B\u00e1sicas',   tipo:'Sele\u00e7\u00e3o',    acertos:7,  erros:3, xp:38,  status:'done', data:'09/08' },
+            { nome:'Emo\u00e7\u00f5es',         tipo:'Associa\u00e7\u00e3o', acertos:6,  erros:2, xp:36,  status:'done', data:'10/08' },
+            { nome:'Animais',         tipo:'Input',      acertos:8,  erros:2, xp:43,  status:'done', data:'11/08' },
+            { nome:'N\u00fameros 1-10',    tipo:'Sequ\u00eancia',  acertos:4,  erros:3, xp:28,  status:'prog', data:'13/08' },
+            { nome:'Frutas',          tipo:'Arraste',    acertos:0,  erros:0, xp:0,   status:'none', data:'\u2014'  },
+        ]
+    },
+    {
+        id:5, name:'Gabriel Santos',  turma:'B', nivel:1, xp:760,  prog:42,  last:'h\u00e1 3 dias',
+        avatarColor: AVATAR_COLORS[4],
+        streakDias: 0, totalSessoes: 8, tempoMedio: 7,
+        historicoSemana: [35, 42, 38, 45, 40, 30, 42],
+        atividades: [
+            { nome:'Partes do Corpo', tipo:'Arraste',    acertos:4,  erros:6, xp:20,  status:'done', data:'05/08' },
+            { nome:'Cores B\u00e1sicas',   tipo:'Sele\u00e7\u00e3o',    acertos:5,  erros:5, xp:25,  status:'done', data:'07/08' },
+            { nome:'Emo\u00e7\u00f5es',         tipo:'Associa\u00e7\u00e3o', acertos:2,  erros:8, xp:8,   status:'prog', data:'09/08' },
+            { nome:'Animais',         tipo:'Input',      acertos:0,  erros:0, xp:0,   status:'none', data:'\u2014'  },
+            { nome:'N\u00fameros 1-10',    tipo:'Sequ\u00eancia',  acertos:0,  erros:0, xp:0,   status:'none', data:'\u2014'  },
+            { nome:'Frutas',          tipo:'Arraste',    acertos:0,  erros:0, xp:0,   status:'none', data:'\u2014'  },
+        ]
+    },
+    {
+        id:6, name:'Isabela Costa',   turma:'B', nivel:3, xp:2100, prog:95,  last:'Hoje',
+        avatarColor: AVATAR_COLORS[5],
+        streakDias: 21, totalSessoes: 40, tempoMedio: 25,
+        historicoSemana: [90, 95, 92, 97, 94, 95, 95],
+        atividades: [
+            { nome:'Partes do Corpo', tipo:'Arraste',    acertos:10, erros:0, xp:50,  status:'done', data:'04/08' },
+            { nome:'Cores B\u00e1sicas',   tipo:'Sele\u00e7\u00e3o',    acertos:10, erros:0, xp:40,  status:'done', data:'05/08' },
+            { nome:'Emo\u00e7\u00f5es',         tipo:'Associa\u00e7\u00e3o', acertos:9,  erros:1, xp:40,  status:'done', data:'06/08' },
+            { nome:'Animais',         tipo:'Input',      acertos:9,  erros:1, xp:44,  status:'done', data:'08/08' },
+            { nome:'N\u00fameros 1-10',    tipo:'Sequ\u00eancia',  acertos:10, erros:0, xp:48,  status:'done', data:'10/08' },
+            { nome:'Frutas',          tipo:'Arraste',    acertos:9,  erros:1, xp:40,  status:'done', data:'12/08' },
+        ]
+    },
+    {
+        id:7, name:'Rafael Mendes',   turma:'B', nivel:2, xp:1380, prog:64,  last:'Ontem',
+        avatarColor: AVATAR_COLORS[6],
+        streakDias: 3, totalSessoes: 15, tempoMedio: 11,
+        historicoSemana: [58, 65, 62, 68, 60, 64, 64],
+        atividades: [
+            { nome:'Partes do Corpo', tipo:'Arraste',    acertos:6,  erros:4, xp:35,  status:'done', data:'07/08' },
+            { nome:'Cores B\u00e1sicas',   tipo:'Sele\u00e7\u00e3o',    acertos:7,  erros:3, xp:36,  status:'done', data:'08/08' },
+            { nome:'Emo\u00e7\u00f5es',         tipo:'Associa\u00e7\u00e3o', acertos:4,  erros:6, xp:20,  status:'done', data:'09/08' },
+            { nome:'Animais',         tipo:'Input',      acertos:5,  erros:5, xp:25,  status:'prog', data:'11/08' },
+            { nome:'N\u00fameros 1-10',    tipo:'Sequ\u00eancia',  acertos:3,  erros:4, xp:15,  status:'prog', data:'12/08' },
+            { nome:'Frutas',          tipo:'Arraste',    acertos:0,  erros:0, xp:0,   status:'none', data:'\u2014'  },
+        ]
+    },
+    {
+        id:8, name:'Valentina Rocha', turma:'A', nivel:1, xp:540,  prog:28,  last:'h\u00e1 5 dias',
+        avatarColor: AVATAR_COLORS[7],
+        streakDias: 0, totalSessoes: 5, tempoMedio: 6,
+        historicoSemana: [20, 28, 25, 30, 22, 15, 28],
+        atividades: [
+            { nome:'Partes do Corpo', tipo:'Arraste',    acertos:3,  erros:7, xp:15,  status:'done', data:'06/08' },
+            { nome:'Cores B\u00e1sicas',   tipo:'Sele\u00e7\u00e3o',    acertos:2,  erros:5, xp:8,   status:'prog', data:'09/08' },
+            { nome:'Emo\u00e7\u00f5es',         tipo:'Associa\u00e7\u00e3o', acertos:0,  erros:0, xp:0,   status:'none', data:'\u2014'  },
+            { nome:'Animais',         tipo:'Input',      acertos:0,  erros:0, xp:0,   status:'none', data:'\u2014'  },
+            { nome:'N\u00fameros 1-10',    tipo:'Sequ\u00eancia',  acertos:0,  erros:0, xp:0,   status:'none', data:'\u2014'  },
+            { nome:'Frutas',          tipo:'Arraste',    acertos:0,  erros:0, xp:0,   status:'none', data:'\u2014'  },
+        ]
+    },
+];
+
+// ================================================================
+// ESTADO
+// ================================================================
+let selectedId = 1;
+const DIAS = ['Seg','Ter','Qua','Qui','Sex','S\u00e1b','Dom'];
+
+// ================================================================
+// SIDEBAR DE ALUNOS
+// ================================================================
+function renderStudentList() {
+    const list = document.getElementById('studentList');
+    const sel  = document.getElementById('mobileSel');
+    list.innerHTML = '';
+    sel.innerHTML  = '';
+    studentsData.forEach(s => {
+        const progCls = s.prog>=80?'#44F698':s.prog>=50?'var(--c-blue-mid)':'#ef4444';
+        const item = document.createElement('div');
+        item.className = 'student-item' + (s.id===selectedId?' active':'');
+        item.id = `si-${s.id}`;
+        item.innerHTML = `
+            <div class="si-av" style="background:${s.avatarColor}">${s.name[0]}</div>
+            <div>
+                <div class="si-name">${s.name}</div>
+                <div class="si-turma">Turma ${s.turma}</div>
+            </div>
+            <div class="si-prog" style="color:${progCls}">${s.prog}%</div>
+        `;
+        item.addEventListener('click', () => selecionarAluno(s.id));
+        list.appendChild(item);
+
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.name + ' (Turma ' + s.turma + ')';
+        if(s.id===selectedId) opt.selected = true;
+        sel.appendChild(opt);
+    });
+}
+
+// ================================================================
+// SELECIONAR ALUNO â†’ GERAR DASHBOARD
+// ================================================================
+function selecionarAluno(id) {
+    selectedId = id;
+    document.querySelectorAll('.student-item').forEach(el => el.classList.remove('active'));
+    const si = document.getElementById(`si-${id}`);
+    if(si) si.classList.add('active');
+    renderDashboard();
+}
+
+// ================================================================
+// RENDER DASHBOARD COMPLETO
+// ================================================================
+function renderDashboard() {
+    const s   = studentsData.find(x => x.id===selectedId);
+    const nv  = NIVEL_INFO[s.nivel];
+    const area = document.getElementById('dashboardArea');
+
+    // CÃ¡lculos gerais
+    const totalAc = s.atividades.reduce((a,t)=>a+t.acertos, 0);
+    const totalEr = s.atividades.reduce((a,t)=>a+t.erros,   0);
+    const totalXP = s.atividades.reduce((a,t)=>a+t.xp,      0);
+    const tot     = totalAc + totalEr;
+    const taxa    = tot>0 ? Math.round((totalAc/tot)*100) : 0;
+    const feitas  = s.atividades.filter(a=>a.status==='done').length;
+    const temasFortes = s.atividades.filter(a=>{
+        const t=a.acertos+a.erros; return t>0 && (a.acertos/t)>=0.7;
+    }).map(a=>a.nome);
+    const temasFracos = s.atividades.filter(a=>{
+        const t=a.acertos+a.erros; return t>0 && (a.acertos/t)<0.7;
+    }).map(a=>a.nome);
+    const maxHist = Math.max(...s.historicoSemana, 1);
+
+    area.innerHTML = `
+
+    <!-- 1. HERO CARD -->
+    <div class="aluno-hero ${nv.heroCls}">
+        <div class="aluno-hero__top">
+            <div class="hero-av" style="background:${s.avatarColor}">${s.name[0]}</div>
+            <div class="hero-info">
+                <div class="hero-info__name">${s.name}</div>
+                <div class="hero-info__meta">Turma ${s.turma} &middot; \u00daltimo acesso: ${s.last}</div>
+                <span class="nivel-tag ${nv.cls}"><i class="fi fi-br-brain"></i>${nv.text}</span>
+            </div>
+            <div style="text-align:right;flex-shrink:0;">
+                <div style="font-size:2rem;font-weight:900;color:var(--c-blue-dark);line-height:1">${s.prog}%</div>
+                <div style="font-size:0.72rem;color:var(--c-text-soft);font-weight:600">PROGRESSO GERAL</div>
+                <div class="progress-wrap" style="height:8px;width:120px;margin-top:6px;">
+                    <div class="progress-bar ${s.prog>=80?'progress-bar--green':s.prog>=50?'progress-bar--blue':'progress-bar--red'}" style="width:${s.prog}%"></div>
+                </div>
+            </div>
+        </div>
+        <div class="hero-kpis">
+            <div class="kpi">
+                <div class="kpi__icon"><i class="fi fi-br-star" style="color:#b07000"></i></div>
+                <div class="kpi__val">${s.xp.toLocaleString('pt-BR')}</div>
+                <div class="kpi__lbl">XP Total</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi__icon"><i class="fi fi-br-check-circle" style="color:#1a7c49"></i></div>
+                <div class="kpi__val">${taxa}%</div>
+                <div class="kpi__lbl">Taxa Acerto</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi__icon"><i class="fi fi-br-puzzle-pieces" style="color:var(--c-blue-dark)"></i></div>
+                <div class="kpi__val">${feitas}/${s.atividades.length}</div>
+                <div class="kpi__lbl">Conclu\u00eddas</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi__icon"><i class="fi fi-br-flame" style="color:#ef4444"></i></div>
+                <div class="kpi__val">${s.streakDias}</div>
+                <div class="kpi__lbl">Dias Streak</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi__icon"><i class="fi fi-br-time-forward" style="color:#7c3aed"></i></div>
+                <div class="kpi__val">${s.totalSessoes}</div>
+                <div class="kpi__lbl">Sess\u00f5es</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi__icon"><i class="fi fi-br-hourglass-end" style="color:#0e7490"></i></div>
+                <div class="kpi__val">${s.tempoMedio}min</div>
+                <div class="kpi__lbl">T. M\u00e9dio</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. GRÃFICOS LADO A LADO -->
+    <div class="grid-2">
+
+        <!-- GrÃ¡fico barras: acertos x erros por atividade -->
+        <div class="chart-card">
+            <div class="chart-title"><i class="fi fi-br-chart-simple"></i>Acertos &times; Erros por Atividade</div>
+            <div class="bar-chart" id="barChart"></div>
+            <div class="chart-legend" style="margin-top:var(--space-sm)">
+                <span><span class="leg-dot" style="background:rgba(68,246,152,0.65)"></span>Acertos</span>
+                <span><span class="leg-dot" style="background:rgba(239,68,68,0.50)"></span>Erros</span>
+            </div>
+        </div>
+
+        <!-- GrÃ¡fico donut: aproveitamento geral -->
+        <div class="chart-card">
+            <div class="chart-title"><i class="fi fi-br-chart-pie"></i>Aproveitamento Geral</div>
+            <div class="donut-wrap">
+                <div class="donut" id="donutChart">
+                    <div class="donut__center">
+                        <div class="donut__pct">${taxa}%</div>
+                        <div class="donut__sub">Acertos</div>
+                    </div>
+                </div>
+                <div class="donut-legend">
+                    <div class="dl-item">
+                        <div class="dl-dot" style="background:#44F698"></div>
+                        <div class="dl-name">Acertos</div>
+                        <div class="dl-val">${totalAc}</div>
+                    </div>
+                    <div class="dl-item">
+                        <div class="dl-dot" style="background:#ef4444"></div>
+                        <div class="dl-name">Erros</div>
+                        <div class="dl-val">${totalEr}</div>
+                    </div>
+                    <div class="dl-item">
+                        <div class="dl-dot" style="background:#85C7F2"></div>
+                        <div class="dl-name">XP Ganho</div>
+                        <div class="dl-val">${totalXP}</div>
+                    </div>
+                    <div class="dl-item">
+                        <div class="dl-dot" style="background:#a855f7"></div>
+                        <div class="dl-name">Conclu\u00eddas</div>
+                        <div class="dl-val">${feitas}/${s.atividades.length}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. HISTÃ“RICO DA SEMANA + BARRAS HORIZONTAIS -->
+    <div class="grid-2">
+
+        <!-- Hist. semana -->
+        <div class="chart-card">
+            <div class="chart-title"><i class="fi fi-br-calendar-lines"></i>Progresso nos \u00daltimos 7 Dias</div>
+            <div class="bar-chart" id="weekChart" style="height:120px;gap:6px"></div>
+            <div class="chart-legend" style="margin-top:var(--space-sm)">
+                <span><span class="leg-dot" style="background:var(--c-blue-mid)"></span>% Desempenho di\u00e1rio</span>
+            </div>
+        </div>
+
+        <!-- Barras horizontais: aproveitamento por atividade -->
+        <div class="chart-card">
+            <div class="chart-title"><i class="fi fi-br-poll-h"></i>Aproveitamento por Atividade</div>
+            <div class="hbar-list" id="hbarList"></div>
+        </div>
+    </div>
+
+    <!-- 4. TABELA DETALHADA -->
+    <div class="chart-card">
+        <div class="chart-title"><i class="fi fi-br-table-list"></i>Detalhamento Completo por Atividade</div>
+        <div style="overflow-x:auto">
+        <table class="detail-table">
+            <thead>
+                <tr>
+                    <th>Atividade</th>
+                    <th>Tipo</th>
+                    <th style="text-align:center">Acertos</th>
+                    <th style="text-align:center">Erros</th>
+                    <th style="text-align:center">XP</th>
+                    <th>Aproveit.</th>
+                    <th>Status</th>
+                    <th>Data</th>
+                </tr>
+            </thead>
+            <tbody id="detailTable"></tbody>
+        </table>
+        </div>
+    </div>
+
+    <!-- 5. PONTOS FORTES / FRACOS + TIMELINE -->
+    <div class="grid-2">
+
+        <!-- Insights pedagÃ³gicos -->
+        <div class="chart-card">
+            <div class="chart-title"><i class="fi fi-br-lightbulb"></i>An\u00e1lise Pedag\u00f3gica</div>
+            <div class="insight-grid">
+                <div class="insight-card insight-card--forte">
+                    <div class="insight-title"><i class="fi fi-br-check"></i> Pontos Fortes</div>
+                    <div id="fortesContainer"></div>
+                </div>
+                <div class="insight-card insight-card--fraco">
+                    <div class="insight-title"><i class="fi fi-br-exclamation"></i> Refor\u00e7o Necess\u00e1rio</div>
+                    <div id="fracosContainer"></div>
+                </div>
+            </div>
+            <div style="margin-top:var(--space-md);padding:var(--space-md);background:rgba(133,199,242,0.10);border-radius:var(--r-md);border-left:3px solid var(--c-blue-mid)">
+                <div style="font-size:0.75rem;font-weight:700;color:var(--c-blue-dark);margin-bottom:4px">RECOMENDA\u00c7\u00c3O DO SISTEMA</div>
+                <div style="font-size:0.8rem;color:var(--c-text);line-height:1.6" id="recomContainer"></div>
+            </div>
+        </div>
+
+        <!-- Timeline de atividades -->
+        <div class="chart-card">
+            <div class="chart-title"><i class="fi fi-br-time-forward"></i>Linha do Tempo de Atividades</div>
+            <div class="timeline" id="timelineList"></div>
+        </div>
+    </div>
+    `;
+
+    // Preencher grÃ¡fico de barras (acertos x erros)
+    setTimeout(() => {
+        const barChart = document.getElementById('barChart');
+        const maxV = Math.max(...s.atividades.map(a=>a.acertos+a.erros), 1);
+        s.atividades.forEach(a => {
+            const hAc = Math.round((a.acertos/maxV)*140);
+            const hEr = Math.round((a.erros/maxV)*140);
+            const col = document.createElement('div');
+            col.className = 'bc-col';
+            col.innerHTML = `
+                <div class="bc-bars">
+                    <div class="bc-bar ac" style="height:${hAc}px" title="${a.acertos} acertos"></div>
+                    <div class="bc-bar er" style="height:${hEr}px" title="${a.erros} erros"></div>
+                </div>
+                <div class="bc-lbl">${a.nome.split(' ')[0]}</div>
+            `;
+            barChart.appendChild(col);
+        });
+
+        // Donut (conic-gradient)
+        const pctAc = taxa;
+        const pctEr = 100 - taxa;
+        document.getElementById('donutChart').style.background =
+            `conic-gradient(#44F698 0% ${pctAc}%, #ef4444 ${pctAc}% 100%)`;
+
+        // GrÃ¡fico semana
+        const weekChart = document.getElementById('weekChart');
+        const maxW = Math.max(...s.historicoSemana, 1);
+        s.historicoSemana.forEach((v, i) => {
+            const h = Math.round((v/maxW)*100);
+            const col = document.createElement('div');
+            col.className = 'bc-col';
+            col.style.gap = '4px';
+            col.innerHTML = `
+                <div style="width:100%;height:100px;display:flex;align-items:flex-end">
+                    <div style="width:100%;height:${h}px;border-radius:5px 5px 0 0;background:var(--c-blue-mid);opacity:0.75;transition:height 0.8s cubic-bezier(0.34,1.56,0.64,1)" title="${v}%"></div>
+                </div>
+                <div class="bc-lbl">${DIAS[i]}</div>
+            `;
+            weekChart.appendChild(col);
+        });
+
+        // Barras horizontais
+        const hbarList = document.getElementById('hbarList');
+        s.atividades.forEach(a => {
+            const t = a.acertos + a.erros;
+            const pct = t>0 ? Math.round((a.acertos/t)*100) : 0;
+            const barCls = pct>=70?'pct-g':pct>=40?'pct-y':'pct-r';
+            const item = document.createElement('div');
+            item.className = 'hbar-item';
+            item.innerHTML = `
+                <div class="hbar-lbl" title="${a.nome}">${a.nome}</div>
+                <div class="hbar-track">
+                    <div class="hbar-fill ${barCls}" style="width:${pct}%"></div>
+                </div>
+                <div class="hbar-val">${pct}%</div>
+            `;
+            hbarList.appendChild(item);
+        });
+
+        // Tabela detalhada
+        const tbody = document.getElementById('detailTable');
+        s.atividades.forEach(a => {
+            const t = a.acertos + a.erros;
+            const pct = t>0 ? Math.round((a.acertos/t)*100) : 0;
+            const bCls = pct>=70?'pct-g':pct>=40?'pct-y':'pct-r';
+            const statusMap = {
+                done: `<span class="pill pill-done"><i class="fi fi-br-check"></i> Conclu\u00edda</span>`,
+                prog: `<span class="pill pill-prog"><i class="fi fi-br-time-forward"></i> Em andamento</span>`,
+                none: `<span class="pill pill-none"><i class="fi fi-br-minus"></i> N\u00e3o iniciada</span>`,
+            };
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight:600">${a.nome}</td>
+                <td style="color:var(--c-text-soft)">${a.tipo}</td>
+                <td style="text-align:center;color:#15803d;font-weight:700">${a.acertos}</td>
+                <td style="text-align:center;color:#b91c1c;font-weight:700">${a.erros}</td>
+                <td style="text-align:center;color:#b07000;font-weight:700">${a.xp}</td>
+                <td>
+                    <div style="display:flex;align-items:center;gap:6px">
+                        <div class="pct-mini-wrap"><div class="pct-mini ${bCls}" style="width:${pct}%"></div></div>
+                        <span style="font-size:0.75rem;font-weight:700;color:var(--c-text-soft)">${pct}%</span>
+                    </div>
+                </td>
+                <td>${statusMap[a.status]}</td>
+                <td style="color:var(--c-text-soft)">${a.data}</td>
+            `;
+            const tableLabels = ['Atividade', 'Tipo', 'Acertos', 'Erros', 'XP', 'Aproveitamento', 'Status', 'Data'];
+            tr.querySelectorAll('td').forEach((cell, index) => cell.dataset.label = tableLabels[index]);
+            tbody.appendChild(tr);
+        });
+
+        // Pontos fortes / fracos
+        const fortesEl = document.getElementById('fortesContainer');
+        const fracosEl = document.getElementById('fracosContainer');
+        if(temasFortes.length > 0) {
+            temasFortes.forEach(t => {
+                fortesEl.innerHTML += `<div class="insight-item"><i class="fi fi-br-check" style="color:#1a7c49"></i>${t}</div>`;
+            });
+        } else {
+            fortesEl.innerHTML = `<div style="font-size:0.78rem;color:var(--c-text-soft)">Nenhum tema com &ge;70% ainda.</div>`;
+        }
+        if(temasFracos.length > 0) {
+            temasFracos.forEach(t => {
+                fracosEl.innerHTML += `<div class="insight-item"><i class="fi fi-br-exclamation" style="color:#b91c1c"></i>${t}</div>`;
+            });
+        } else {
+            fracosEl.innerHTML = `<div style="font-size:0.78rem;color:var(--c-text-soft)">Todos os temas com desempenho satisfat\u00f3rio!</div>`;
+        }
+
+        // RecomendaÃ§Ã£o
+        const recomMap = {
+            1: `Priorizar est\u00edmulos <strong>visuais puros</strong> com hitboxes ampliadas e \u00e1udio autom\u00e1tico. Manter instru\u00e7\u00f5es com palavra isolada em caixa alta.`,
+            2: `Utilizar <strong>frases curtas</strong> e diretas (S+V+O). \u00c1udio sob demanda para autonomia parcial. Hitboxes de tamanho padr\u00e3o.`,
+            3: `Inserir <strong>contextos e di\u00e1logos</strong> curtos. Instru\u00e7\u00f5es textuais sem \u00e1udio obrigat\u00f3rio. Hitboxes reduzidas para desafio motor.`,
+        };
+        document.getElementById('recomContainer').innerHTML = recomMap[s.nivel];
+
+        // Timeline
+        const tlEl = document.getElementById('timelineList');
+        const realizadas = s.atividades.filter(a=>a.status!=='none').reverse();
+        realizadas.forEach(a => {
+            const dotColor = a.status==='done'?'#44F698':a.status==='prog'?'#f59e0b':'var(--c-border)';
+            const t = a.acertos+a.erros;
+            const pct = t>0?Math.round((a.acertos/t)*100):0;
+            const item = document.createElement('div');
+            item.className = 'tl-item';
+            item.innerHTML = `
+                <div class="tl-dot-col"><div class="tl-dot" style="background:${dotColor}"></div></div>
+                <div class="tl-content">
+                    <div class="tl-act">${a.nome} <span style="font-size:0.7rem;color:var(--c-text-soft);font-weight:400">&mdash; ${a.data}</span></div>
+                    <div class="tl-sub">${a.tipo} &middot; ${a.acertos} acertos, ${a.erros} erros &middot; ${pct}% &middot; ${a.xp} XP</div>
+                </div>
+            `;
+            tlEl.appendChild(item);
+        });
+        if(realizadas.length===0) {
+            tlEl.innerHTML = `<div style="font-size:0.82rem;color:var(--c-text-soft);padding:var(--space-md) 0">Nenhuma atividade realizada ainda.</div>`;
+        }
+    }, 50);
+}
+
+// ================================================================
+// SIDEBAR + MOBILE
+// ================================================================
+const sidebar   = document.getElementById('sidebar');
+const toggle    = document.getElementById('sidebarToggle');
+const backdrop  = document.getElementById('sidebarBackdrop');
+const mobileBtn = document.getElementById('mobileMenuBtn');
+toggle.addEventListener('click',  () => sidebar.classList.toggle('sidebar--collapsed'));
+mobileBtn.addEventListener('click',() => { sidebar.classList.add('open'); backdrop.classList.add('open'); });
+backdrop.addEventListener('click', () => { sidebar.classList.remove('open'); backdrop.classList.remove('open'); });
+document.getElementById('btnNotif').addEventListener('click', () => showToast('3 novas notifica\u00e7\u00f5es', 'info'));
+
+// ================================================================
+// TOAST
+// ================================================================
+function showToast(msg, type='') {
+    const c = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    t.className = `toast${type?' toast--'+type:''}`;
+    t.innerHTML = `<i class="fi fi-br-bell"></i> ${msg}`;
+    c.appendChild(t);
+    setTimeout(() => t.remove(), 3500);
+}
+
+// ================================================================
+// INIT
+// ================================================================
+renderStudentList();
+renderDashboard();
+</script>
+</body>
+</html>
+
+
+

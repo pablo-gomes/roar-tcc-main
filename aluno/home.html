@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROAR — Início</title>
+    <meta name="description" content="Página inicial do aluno no sistema ROAR de aprendizado de inglês.">
+    <link rel="stylesheet" href="../public/css/global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/4.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <script src="../public/js/roar-theme.js"></script>
+    <style>
+        /* ---- Hero Card (continuar de onde parou) ---- */
+        .hero-card {
+            background: rgba(133,199,242,0.22);
+            border: 1.5px solid rgba(133,199,242,0.40);
+            border-radius: var(--r-xl);
+            padding: var(--space-lg) var(--space-xl);
+            display: flex;
+            align-items: center;
+            gap: var(--space-lg);
+            position: relative;
+            overflow: hidden;
+            width: 85%;
+        }
+        .hero-card__img-wrap {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            background: rgba(133,199,242,0.40);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            font-size: 2rem;
+            color: var(--c-blue-dark);
+        }
+        .hero-card__content { flex: 1; min-width: 0; }
+        .hero-card__label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--c-blue-mid);
+            margin-bottom: 4px;
+        }
+        .hero-card__title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--c-text);
+            margin-bottom: var(--space-sm);
+        }
+        .hero-card__meta {
+            font-size: 0.8rem;
+            color: var(--c-text-soft);
+            margin-top: var(--space-xs);
+        }
+
+        /* ---- Mascote no canto da hero section ---- */
+        .hero-section {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: var(--space-lg);
+            align-items: end;
+            margin-bottom: var(--space-xl);
+        }
+        .hero-mascot {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: end;
+            padding-bottom: var(--space-md);
+        }
+        .hero-mascot__bubble {
+            background: #ffffff;
+            border: 1.5px solid var(--c-border);
+            border-radius: var(--r-md);
+            border-bottom-right-radius: 4px;
+            padding: var(--space-sm) var(--space-md);
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--c-text);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: var(--space-sm);
+            white-space: nowrap;
+            text-align: center;
+            margin-right: var(--space-3xl);
+        }
+        .hero-mascot img {
+            height: 140px;
+            width: auto;
+        }
+
+        /* ---- Stats Bar ---- */
+        .stats-bar {
+            display: flex;
+            gap: var(--space-md);
+            margin-bottom: var(--space-xl);
+            flex-wrap: wrap;
+        }
+        .stats-bar .stat-card { flex: 1; min-width: 120px; }
+
+        /* ---- Category Grid ---- */
+        .cat-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-sm);
+            padding: var(--space-lg) var(--space-md);
+            border-radius: var(--r-lg);
+            border: 1.5px solid var(--c-border);
+            background: var(--c-secondary);
+            box-shadow: var(--shadow-sm);
+            cursor: pointer;
+            transition: all var(--t-fast);
+            text-align: center;
+        }
+        .cat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: rgba(133,199,242,0.6); }
+        .cat-card:active { transform: scale(0.96); }
+        .cat-card__icon {
+            width: 68px; height: 68px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.8rem;
+        }
+        .cat-card__icon i {
+            display: flex; align-items: center; justify-content: center; line-height: 1;
+        }
+        .cat-card__icon--a { background: rgba(133,199,242,0.35); color: var(--c-blue-dark); }
+        .cat-card__icon--b { background: rgba(68,246,152,0.35); color: #1a7c49; }
+        .cat-card__name {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--c-text);
+        }
+
+        /* ---- Atividades Recentes ---- */
+        .recent-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            padding: var(--space-sm) 0;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+        .recent-item:last-child { border-bottom: none; }
+        .recent-item__icon {
+            width: 40px; height: 40px;
+            border-radius: var(--r-md);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .recent-item__info { flex: 1; min-width: 0; }
+        .recent-item__name { font-size: 0.88rem; font-weight: 600; color: var(--c-text); }
+        .recent-item__meta { font-size: 0.78rem; color: var(--c-text-soft); }
+
+        /* ---- Bottom layout (Recentes + Atalhos) ---- */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-lg);
+            margin-top: var(--space-xl);
+        }
+
+        /* ---- Atalhos rápidos ---- */
+        .shortcut-btn {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            padding: var(--space-md);
+            border-radius: var(--r-md);
+            background: var(--c-secondary);
+            border: 1.5px solid var(--c-border);
+            cursor: pointer;
+            transition: all var(--t-fast);
+            text-align: left;
+            width: 100%;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--c-text);
+        }
+        .shortcut-btn:hover { background: rgba(133,199,242,0.15); border-color: rgba(133,199,242,0.5); }
+        .shortcut-btn i { font-size: 1.2rem; color: var(--c-blue-dark); }
+
+        @media (max-width: 768px) {
+            .hero-section { grid-template-columns: 1fr; }
+            .hero-mascot { display: none; }
+            .stats-bar { gap: var(--space-sm); }
+            .bottom-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 480px) {
+            .grid-categories { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+
+    <!-- ============================================================
+         Overlay backdrop para mobile
+         ============================================================ -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- ============================================================
+         SIDEBAR
+         ============================================================ -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__logo-wrap">
+            <img src="../public/assets/imagens/logo2.png" alt="Logo ROAR" class="sidebar__logo" onclick="window.location.href='home.html'">
+            <button class="sidebar__toggle" id="sidebarToggle" title="Minimizar menu" aria-label="Minimizar menu">
+                <i class="fi fi-br-menu-burger"></i>
+            </button>
+        </div>
+
+        <nav class="sidebar__nav">
+            <a href="home.html" class="sidebar__link active" id="nav-inicio">
+                <i class="fi fi-br-home"></i>
+                <span>Início</span>
+            </a>
+            <a href="atividades.html" class="sidebar__link" id="nav-atividades">
+                <i class="fi fi-br-puzzle-pieces"></i>
+                <span>Atividades</span>
+            </a>
+            <a href="desempenho.html" class="sidebar__link" id="nav-desempenho">
+                <i class="fi fi-br-chart-simple"></i>
+                <span>Desempenho</span>
+            </a>
+            <a href="perfil.html" class="sidebar__link" id="nav-perfil">
+                <i class="fi fi-br-user"></i>
+                <span>Perfil</span>
+            </a>
+            <a href="configuracoes.html" class="sidebar__link" id="nav-config">
+                <i class="fi fi-br-settings"></i>
+                <span>Configurações</span>
+            </a>
+        </nav>
+
+        <div class="sidebar__footer">
+            <a href="../aluno/login.html" class="sidebar__link" id="nav-logout">
+                <i class="fi fi-br-exit"></i>
+                <span>Sair</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- ============================================================
+         CONTEÚDO PRINCIPAL
+         ============================================================ -->
+    <div class="main-content">
+
+        <!-- Navbar -->
+        <header class="navbar">
+            <div style="display:flex;align-items:center;gap:var(--space-md)">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu">
+                    <i class="fi fi-br-menu-burger"></i>
+                </button>
+                <div class="navbar__page-title">
+                    <h1>Olá, <span id="userName" style="color:var(--c-blue-dark)">Leandro</span>
+                    <p>Vamos aprender inglês hoje?</p>
+                </div>
+            </div>
+            <div class="navbar__right">
+                <button class="navbar__icon-btn" data-tooltip="Notificações" id="btnNotif" aria-label="Notificações">
+                    <i class="fi fi-br-bell"></i>
+                </button>
+                <div class="navbar__avatar" id="navAvatar" title="Perfil">L</div>
+            </div>
+        </header>
+
+        <!-- Corpo da página -->
+        <div class="page-body fade-in">
+
+            <!-- Hero: atividade em andamento + mascote -->
+            <div class="hero-section">
+                <div>
+                    <p style="font-size:0.9rem;color:var(--c-text-soft);margin-bottom:var(--space-md)">
+                        Escolha uma atividade para continuar sua jornada.
+                    </p>
+                    <div class="hero-card" id="heroCard" style="cursor:pointer" onclick="window.location.href='atividades/input.html'">
+                        <div class="hero-card__img-wrap">
+                            <i class="fi fi-br-user"></i>
+                        </div>
+                        <div class="hero-card__content">
+                            <p class="hero-card__label">Continue de onde parou</p>
+                            <p class="hero-card__title">Corpo Humano</p>
+                            <div class="progress-wrap progress-wrap--lg" style="margin-bottom:8px">
+                                <div class="progress-bar" id="heroProgress" style="width:70%"></div>
+                            </div>
+                            <div style="display:flex;align-items:center;justify-content:space-between">
+                                <span class="hero-card__meta" id="heroPercent">70% concluído</span>
+                                <button class="btn btn--primary btn--sm" onclick="event.stopPropagation();window.location.href='atividades/input.html'">
+                                    Continuar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mascote com balão -->
+                <div class="hero-mascot">
+                    <div class="hero-mascot__bubble" id="mascotBubble">Você está indo<br>muito bem! <i class="fi fi-br-star" style="color:#f59e0b;"></i></div>
+                    <img src="../public/assets/imagens/dinooriginal.png" alt="Mascote Dino" id="mascotImg" style="cursor:pointer" onclick="changeMascotMsg()">
+                </div>
+            </div>
+
+            <!-- Stats Bar: XP, Sequência, Progresso -->
+            <div class="stats-bar">
+                <div class="stat-card">
+                    <div class="stat-card__icon stat-card__icon--xp">
+                        <i class="fi fi-br-star"></i>
+                    </div>
+                    <div>
+                        <div class="stat-card__label">XP Total</div>
+                        <div class="stat-card__value" id="xpTotal">1.240</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card__icon stat-card__icon--streak">
+                        <i class="fi fi-br-flame"></i>
+                    </div>
+                    <div>
+                        <div class="stat-card__label">Sequência</div>
+                        <div class="stat-card__value" id="streakDays">7 dias</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-card__icon stat-card__icon--star">
+                        <i class="fi fi-br-trophy"></i>
+                    </div>
+                    <div>
+                        <div class="stat-card__label">Progresso Geral</div>
+                        <div class="stat-card__value" id="progressoGeral">40%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Categorias -->
+            <div class="section-header">
+                <h2>Categorias</h2>
+                <a href="atividades.html" class="btn btn--secondary btn--sm">Ver todas</a>
+            </div>
+
+            <div class="grid-categories" id="categoriasGrid">
+                <!-- Populado via JS -->
+            </div>
+
+            <!-- Bottom: Recentes + Atalhos -->
+            <div class="bottom-grid">
+
+                <!-- Atividades recentes -->
+                <div class="card">
+                    <div class="section-header mb-md">
+                        <h2>Atividades Recentes</h2>
+                    </div>
+                    <div id="recentList">
+                        <!-- Populado via JS -->
+                    </div>
+                </div>
+
+                <!-- Atalhos rápidos -->
+                <div class="card">
+                    <div class="section-header mb-md">
+                        <h2>Atalhos Rápidos</h2>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:var(--space-sm)">
+                        <button class="shortcut-btn" onclick="window.location.href='atividades.html'">
+                            <i class="fi fi-br-puzzle-pieces"></i>
+                            Nova Atividade
+                        </button>
+                        <button class="shortcut-btn" onclick="window.location.href='desempenho.html'">
+                            <i class="fi fi-br-chart-simple"></i>
+                            Ver Desempenho
+                        </button>
+                        <button class="shortcut-btn" onclick="window.location.href='conquistas.html'">
+                            <i class="fi fi-br-trophy"></i>
+                            Minhas Conquistas
+                        </button>
+
+                        <button class="shortcut-btn" onclick="window.location.href='missoes.html'">
+                            <i class="fi fi-br-target"></i>
+                            Missões do Dia
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- /page-body -->
+    </div><!-- /main-content -->
+</div><!-- /app-shell -->
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<script src="../public/js/roar-storage.js"></script>
+<script src="../public/js/roar-sidebar.js"></script>
+<script>
+// ============================================================
+// DADOS CENTRALIZADOS (via roar-storage.js)
+// ============================================================
+
+const categorias = [
+    { name: 'Corpo Humano', icon: 'fi fi-br-portrait',      color: 'a', link: 'atividades/input.html' },
+    { name: 'Cores',        icon: 'fi fi-br-palette',       color: 'b', link: 'atividades.html' },
+    { name: 'Animais',      icon: 'fi fi-br-paw',           color: 'a', link: 'atividades.html' },
+    { name: 'Emoções',      icon: 'fi fi-br-astonished-face',    color: 'b', link: 'atividades.html' },
+    { name: 'Comida',       icon: 'fi fi-br-hamburger',   color: 'b', link: 'atividades.html' },
+    { name: 'Família',      icon: 'fi fi-br-users',         color: 'a', link: 'atividades.html' },
+    { name: 'Casa',         icon: 'fi fi-br-house-chimney', color: 'a', link: 'atividades.html' },
+    { name: 'Escola',       icon: 'fi fi-br-backpack',      color: 'b', link: 'atividades.html' },
+];
+
+const mascotMsgs = [
+    'Você está indo\nmuito bem! <i class="fi fi-br-star" style="color:#f59e0b;"></i>',
+    'Continue assim,\ncampeão! <i class="fi fi-br-trophy" style="color:#f59e0b;"></i>',
+    'Hoje é um ótimo\ndia para aprender!',
+    'Você consegue! <i class="fi fi-br-sparkles" style="color:#f59e0b;"></i>',
+    'Que orgulho de você!',
+];
+let mascotIdx = 0;
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+    const data = ROAR.init();
+
+    // Navbar
+    document.getElementById('userName').textContent = data.userName;
+    document.getElementById('navAvatar').textContent = data.userInitial;
+
+    // Stats
+    document.getElementById('xpTotal').textContent    = data.xp.toLocaleString('pt-BR');
+
+    document.getElementById('streakDays').textContent  = data.streak + ' dias';
+    document.getElementById('progressoGeral').textContent = data.progressoGeral + '%';
+
+    // Hero
+    document.getElementById('heroProgress').style.width = data.heroCat.progress + '%';
+    document.getElementById('heroPercent').textContent   = data.heroCat.progress + '% concluído';
+
+    // Categorias
+    const grid = document.getElementById('categoriasGrid');
+    categorias.forEach(cat => {
+        const el = document.createElement('div');
+        el.className = 'cat-card';
+        el.onclick = () => window.location.href = cat.link;
+        el.innerHTML = `
+            <div class="cat-card__icon cat-card__icon--${cat.color}">
+                <i class="${cat.icon}"></i>
+            </div>
+            <span class="cat-card__name">${cat.name}</span>
+        `;
+        grid.appendChild(el);
+    });
+
+    // Recentes
+    const recentList = document.getElementById('recentList');
+    data.recent.forEach(item => {
+        const el = document.createElement('div');
+        el.className = 'recent-item';
+        el.innerHTML = `
+            <div class="recent-item__icon activity-card__icon activity-card__icon--${item.color}">
+                <i class="${item.icon}"></i>
+            </div>
+            <div class="recent-item__info">
+                <div class="recent-item__name">${item.name}</div>
+                <div class="recent-item__meta">${item.cat}</div>
+            </div>
+            <span class="badge badge--blue">+${item.xp} XP</span>
+        `;
+        recentList.appendChild(el);
+    });
+}
+
+// ============================================================
+// MASCOTE
+// ============================================================
+function changeMascotMsg() {
+    mascotIdx = (mascotIdx + 1) % mascotMsgs.length;
+    document.getElementById('mascotBubble').innerHTML = mascotMsgs[mascotIdx].replace('\n', '<br>');
+}
+
+// ============================================================
+// SIDEBAR (inicializado por roar-sidebar.js)
+// ============================================================
+
+// ============================================================
+// NOTIFICAÇÃO (demo)
+// ============================================================
+document.getElementById('btnNotif').addEventListener('click', () => {
+    showToast('Nenhuma notificação nova', 'info');
+});
+
+// showToast is provided by roar-sidebar.js
+
+// ============================================================
+// START
+// ============================================================
+init();
+</script>
+</body>
+</html>

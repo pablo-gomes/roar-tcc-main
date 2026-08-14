@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROAR — Configurações</title>
+    <meta name="description" content="Configurações do sistema ROAR.">
+    <link rel="stylesheet" href="../public/css/global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/4.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <script src="../public/js/roar-theme.js"></script>
+    <style>
+        /* Seções de configuração */
+        .config-section { margin-bottom: var(--space-xl); }
+        .config-section-title {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--c-text);
+            margin-bottom: var(--space-md);
+            padding-bottom: var(--space-sm);
+            border-bottom: 2px solid var(--c-border);
+        }
+        .config-section-title i {
+            font-size: 1.1rem;
+            color: var(--c-blue-mid);
+        }
+
+        /* Linha de configuração */
+        .config-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--space-md) 0;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            gap: var(--space-lg);
+        }
+        .config-row:last-child { border-bottom: none; }
+        .config-row__left { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+        .config-row__label { font-size: 0.9rem; font-weight: 600; color: var(--c-text); }
+        .config-row__desc  { font-size: 0.78rem; color: var(--c-text-soft); }
+
+        /* Toggle switch */
+        .toggle {
+            position: relative;
+            width: 48px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+        .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+        .toggle__slider {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.15);
+            border-radius: 26px;
+            cursor: pointer;
+            transition: background var(--t-fast);
+        }
+        .toggle__slider::before {
+            content: '';
+            position: absolute;
+            width: 20px; height: 20px;
+            left: 3px; top: 3px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform var(--t-fast);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+        }
+        .toggle input:checked + .toggle__slider { background: var(--c-blue-mid); }
+        .toggle input:checked + .toggle__slider::before { transform: translateX(22px); }
+
+        /* Seletor de tema */
+        .theme-picker {
+            display: flex;
+            gap: var(--space-sm);
+        }
+        .theme-option {
+            width: 40px; height: 40px;
+            border-radius: var(--r-md);
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all var(--t-fast);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem;
+        }
+        .theme-option:hover { transform: scale(1.08); }
+        .theme-option.active { border-color: var(--c-blue-mid); }
+        .theme-option--light { background: #FFFAFF; box-shadow: var(--shadow-sm); }
+        .theme-option--dark  { background: #191716; color: #fff; }
+
+        /* Seletor de tamanho de fonte */
+        .font-size-picker {
+            display: flex;
+            gap: var(--space-sm);
+            align-items: center;
+        }
+        .fs-btn {
+            padding: 6px 14px;
+            border-radius: var(--r-sm);
+            border: 1.5px solid var(--c-border);
+            background: var(--c-secondary);
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--t-fast);
+            color: var(--c-text);
+        }
+        .fs-btn.active { background: rgba(133,199,242,0.35); border-color: rgba(133,199,242,0.7); color: var(--c-blue-dark); }
+        .fs-btn:hover { border-color: rgba(133,199,242,0.6); }
+
+        /* Volume slider */
+        .vol-wrap {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+        .vol-wrap input[type=range] {
+            -webkit-appearance: none;
+            width: 120px;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(0,0,0,0.10);
+            outline: none;
+            cursor: pointer;
+        }
+        .vol-wrap input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px; height: 18px;
+            border-radius: 50%;
+            background: var(--c-blue-mid);
+            cursor: pointer;
+        }
+
+        /* Layout duas colunas */
+        .config-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-xl);
+        }
+
+        @media (max-width: 768px) {
+            .config-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__logo-wrap">
+            <img src="../public/assets/imagens/logo2.png" alt="Logo ROAR" class="sidebar__logo" onclick="window.location.href='home.html'">
+            <button class="sidebar__toggle" id="sidebarToggle" aria-label="Minimizar menu"><i class="fi fi-br-menu-burger"></i></button>
+        </div>
+        <nav class="sidebar__nav">
+            <a href="home.html"          class="sidebar__link"><i class="fi fi-br-home"></i><span>Início</span></a>
+            <a href="atividades.html"    class="sidebar__link"><i class="fi fi-br-puzzle-pieces"></i><span>Atividades</span></a>
+            <a href="desempenho.html"    class="sidebar__link"><i class="fi fi-br-chart-simple"></i><span>Desempenho</span></a>
+            <a href="perfil.html"        class="sidebar__link"><i class="fi fi-br-user"></i><span>Perfil</span></a>
+            <a href="configuracoes.html" class="sidebar__link active"><i class="fi fi-br-settings"></i><span>Configurações</span></a>
+        </nav>
+        <div class="sidebar__footer">
+            <a href="../aluno/login.html" class="sidebar__link"><i class="fi fi-br-exit"></i><span>Sair</span></a>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-content">
+        <header class="navbar">
+            <div style="display:flex;align-items:center;gap:var(--space-md)">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu"><i class="fi fi-br-menu-burger"></i></button>
+                <div class="navbar__page-title">
+                    <h1>Configurações</h1>
+                    <p>Personalize sua experiência no ROAR.</p>
+                </div>
+            </div>
+            <div class="navbar__right">
+                <button class="btn btn--primary btn--sm" id="btnSave" aria-label="Salvar">
+                    <i class="fi fi-br-disk"></i> Salvar
+                </button>
+                <div class="navbar__avatar" title="Perfil">L</div>
+            </div>
+        </header>
+
+        <div class="page-body fade-in">
+            <div class="config-grid">
+
+                <!-- Coluna esquerda -->
+                <div>
+                    <!-- Conta -->
+                    <div class="config-section">
+                        <div class="config-section-title">
+                            <i class="fi fi-br-user"></i> Conta
+                        </div>
+                        <div class="card">
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">Foto do perfil</div>
+                                    <div class="config-row__desc">Escolha uma imagem de avatar</div>
+                                </div>
+                                <button class="btn btn--secondary btn--sm" id="btnFoto" aria-label="Alterar foto">
+                                    <i class="fi fi-br-camera"></i> Alterar
+                                </button>
+                            </div>
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">Nome</div>
+                                    <div class="config-row__desc">Como você aparece no sistema</div>
+                                </div>
+                                <input class="input" type="text" value="Leandro" id="cfgNome" style="width:140px;text-align:right">
+                            </div>
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">E-mail</div>
+                                    <div class="config-row__desc">leandro@escola.br</div>
+                                </div>
+                                <button class="btn btn--ghost btn--sm" aria-label="Alterar e-mail">Alterar</button>
+                            </div>
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">Senha</div>
+                                    <div class="config-row__desc">Alterar senha de acesso</div>
+                                </div>
+                                <button class="btn btn--ghost btn--sm" aria-label="Alterar senha">Alterar</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Aplicativo -->
+                    <div class="config-section">
+                        <div class="config-section-title">
+                            <i class="fi fi-br-apps"></i> Aplicativo
+                        </div>
+                        <div class="card">
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">Tema</div>
+                                    <div class="config-row__desc">Aparência da interface</div>
+                                </div>
+                                <div class="theme-picker">
+                                    <button class="theme-option theme-option--light active" id="themeLight" data-tooltip="Claro" title="Tema claro" aria-label="Tema claro">
+                                        <i class="fi fi-br-sun" style="color:#b07000"></i>
+                                    </button>
+                                    <button class="theme-option theme-option--dark" id="themeDark" data-tooltip="Escuro" title="Tema escuro" aria-label="Tema escuro">
+                                        <i class="fi fi-br-moon"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">Idioma</div>
+                                    <div class="config-row__desc">Idioma da interface</div>
+                                </div>
+                                <select class="select" id="cfgIdioma" style="width:130px">
+                                    <option>Português</option>
+                                    <option>English</option>
+                                </select>
+                            </div>
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">Volume</div>
+                                    <div class="config-row__desc">Volume dos sons do app</div>
+                                </div>
+                                <div class="vol-wrap">
+                                    <i class="fi fi-br-volume-slash" style="color:var(--c-text-soft);font-size:0.9rem"></i>
+                                    <input type="range" id="cfgVolume" min="0" max="100" value="80" aria-label="Volume">
+                                    <i class="fi fi-br-volume" style="color:var(--c-text-soft);font-size:0.9rem"></i>
+                                </div>
+                            </div>
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">Notificações</div>
+                                    <div class="config-row__desc">Receber lembretes de estudo</div>
+                                </div>
+                                <label class="toggle" aria-label="Notificações">
+                                    <input type="checkbox" id="cfgNotif" checked>
+                                    <span class="toggle__slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coluna direita -->
+                <div>
+                    <!-- Acessibilidade -->
+                    <div class="config-section">
+                        <div class="config-section-title">
+                            <i class="fi fi-br-eye"></i> Acessibilidade
+                        </div>
+                        <div class="card">
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">Tamanho da fonte</div>
+                                    <div class="config-row__desc">Ajuste o tamanho do texto</div>
+                                </div>
+                                <div class="font-size-picker">
+                                    <button class="fs-btn" data-fs="small" style="font-size:0.82rem" aria-label="Fonte pequena">A</button>
+                                    <button class="fs-btn active" data-fs="medium" style="font-size:1rem" aria-label="Fonte média">A</button>
+                                    <button class="fs-btn" data-fs="large" style="font-size:1.2rem" aria-label="Fonte grande">A</button>
+                                </div>
+                            </div>
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">Alto contraste</div>
+                                    <div class="config-row__desc">Melhora a leitura visual</div>
+                                </div>
+                                <label class="toggle" aria-label="Alto contraste">
+                                    <input type="checkbox" id="cfgContrast">
+                                    <span class="toggle__slider"></span>
+                                </label>
+                            </div>
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">Suporte a sons</div>
+                                    <div class="config-row__desc">Sons de feedback nas atividades</div>
+                                </div>
+                                <label class="toggle" aria-label="Sons">
+                                    <input type="checkbox" id="cfgSons" checked>
+                                    <span class="toggle__slider"></span>
+                                </label>
+                            </div>
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">Animações</div>
+                                    <div class="config-row__desc">Ativar animações de interface</div>
+                                </div>
+                                <label class="toggle" aria-label="Animações">
+                                    <input type="checkbox" id="cfgAnim" checked>
+                                    <span class="toggle__slider"></span>
+                                </label>
+                            </div>
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">Redução de estímulos</div>
+                                    <div class="config-row__desc">Simplifica elementos visuais</div>
+                                </div>
+                                <label class="toggle" aria-label="Redução de estímulos">
+                                    <input type="checkbox" id="cfgEstimulos" checked>
+                                    <span class="toggle__slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Privacidade -->
+                    <div class="config-section">
+                        <div class="config-section-title">
+                            <i class="fi fi-br-lock"></i> Privacidade
+                        </div>
+                        <div class="card">
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label">Gerenciar dados</div>
+                                    <div class="config-row__desc">Exportar ou excluir seus dados</div>
+                                </div>
+                                <button class="btn btn--ghost btn--sm" id="btnDados" aria-label="Gerenciar dados">Gerenciar</button>
+                            </div>
+                            <div class="config-row">
+                                <div class="config-row__left">
+                                    <div class="config-row__label" style="color:#b91c1c">Sair da conta</div>
+                                    <div class="config-row__desc">Encerrar sessão atual</div>
+                                </div>
+                                <button class="btn btn--sm" style="background:rgba(185,28,28,0.10);color:#b91c1c;border:1.5px solid rgba(185,28,28,0.20)" id="btnLogout" aria-label="Sair">
+                                    <i class="fi fi-br-exit"></i> Sair
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Botão salvar fixo -->
+            <div style="display:flex;justify-content:flex-end;margin-top:var(--space-md)">
+                <button class="btn btn--primary btn--lg" id="btnSave2" aria-label="Salvar configurações">
+                    <i class="fi fi-br-disk"></i> Salvar Configurações
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+// ============================================================
+// TEMA
+// ============================================================
+const themeLight = document.getElementById('themeLight');
+const themeDark  = document.getElementById('themeDark');
+
+function updateThemeUI(theme) {
+    if (theme === 'dark') {
+        themeDark.classList.add('active');
+        themeLight.classList.remove('active');
+    } else {
+        themeLight.classList.add('active');
+        themeDark.classList.remove('active');
+    }
+}
+
+// Inicializar botões com o tema ativo
+const currentTheme = window.ROARTheme ? window.ROARTheme.get() : (localStorage.getItem('roarTheme') || 'light');
+updateThemeUI(currentTheme);
+
+themeLight.addEventListener('click', () => {
+    updateThemeUI('light');
+    if (window.ROARTheme) {
+        window.ROARTheme.set('light');
+    } else {
+        localStorage.setItem('roarTheme', 'light');
+        document.documentElement.removeAttribute('data-theme');
+    }
+    showToast('Tema claro ativado!', 'info');
+});
+
+themeDark.addEventListener('click', () => {
+    updateThemeUI('dark');
+    if (window.ROARTheme) {
+        window.ROARTheme.set('dark');
+    } else {
+        localStorage.setItem('roarTheme', 'dark');
+        document.documentElement.setAttribute('data-theme', 'dark');
+    }
+    showToast('Modo escuro ativado!', 'info');
+});
+
+// ============================================================
+// TAMANHO DE FONTE
+// ============================================================
+const savedFs = localStorage.getItem('roarFontSize') || 'medium';
+document.querySelectorAll('.fs-btn').forEach(btn => {
+    if (btn.dataset.fs === savedFs) {
+        btn.classList.add('active');
+    } else {
+        btn.classList.remove('active');
+    }
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.fs-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const sizes = { small: '17px', medium: '19px', large: '22px' };
+        document.documentElement.style.fontSize = sizes[btn.dataset.fs] || '19px';
+        localStorage.setItem('roarFontSize', btn.dataset.fs);
+    });
+});
+
+// ============================================================
+// SALVAR & RESTAURAR CONFIGS
+// ============================================================
+try {
+    const saved = JSON.parse(localStorage.getItem('roarSettings') || '{}');
+    if (saved.nome) document.getElementById('cfgNome').value = saved.nome;
+    if (saved.idioma) document.getElementById('cfgIdioma').value = saved.idioma;
+    if (saved.volume !== undefined) document.getElementById('cfgVolume').value = saved.volume;
+    if (saved.notif !== undefined) document.getElementById('cfgNotif').checked = saved.notif;
+    if (saved.contrast !== undefined) document.getElementById('cfgContrast').checked = saved.contrast;
+    if (saved.sons !== undefined) document.getElementById('cfgSons').checked = saved.sons;
+    if (saved.anim !== undefined) document.getElementById('cfgAnim').checked = saved.anim;
+    if (saved.estimulos !== undefined) document.getElementById('cfgEstimulos').checked = saved.estimulos;
+} catch (e) {}
+
+function saveConfig() {
+    const settings = {
+        nome:      document.getElementById('cfgNome').value,
+        idioma:    document.getElementById('cfgIdioma').value,
+        volume:    document.getElementById('cfgVolume').value,
+        notif:     document.getElementById('cfgNotif').checked,
+        contrast:  document.getElementById('cfgContrast').checked,
+        sons:      document.getElementById('cfgSons').checked,
+        anim:      document.getElementById('cfgAnim').checked,
+        estimulos: document.getElementById('cfgEstimulos').checked,
+    };
+    localStorage.setItem('roarSettings', JSON.stringify(settings));
+    showToast('Configurações salvas com sucesso!', 'success');
+}
+
+document.getElementById('btnSave').addEventListener('click',  saveConfig);
+document.getElementById('btnSave2').addEventListener('click', saveConfig);
+document.getElementById('btnLogout').addEventListener('click', () => { window.location.href = 'login.html'; });
+document.getElementById('btnDados').addEventListener('click',  () => { showToast('Exportação de dados em breve', 'info'); });
+
+// ============================================================
+// SIDEBAR
+// ============================================================
+const sidebar  = document.getElementById('sidebar');
+const toggle   = document.getElementById('sidebarToggle');
+const backdrop = document.getElementById('sidebarBackdrop');
+const mobileBtn= document.getElementById('mobileMenuBtn');
+toggle.addEventListener('click', () => sidebar.classList.toggle('sidebar--collapsed'));
+mobileBtn.addEventListener('click', () => { sidebar.classList.add('open'); backdrop.classList.add('open'); });
+backdrop.addEventListener('click', () => { sidebar.classList.remove('open'); backdrop.classList.remove('open'); });
+
+function showToast(msg, type = '') {
+    const c = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    t.className = `toast ${type ? 'toast--'+type : ''}`;
+    t.innerHTML = `<i class="fi fi-br-check"></i> ${msg}`;
+    c.appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ROAR — Corpo Humano (Input Sensorial)</title>
+    <meta name="description" content="Atividade adaptativa: Reconhecer partes do corpo humano em inglês.">
+    <link rel="stylesheet" href="../../public/css/global.css">
+    <link rel="stylesheet" href="../../public/css/game.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/4.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <style>
+        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+
+        /* Nível 1: imagem real centralizada com word reveal */
+        .n1-area {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: var(--space-lg); min-height: 0;
+            padding: var(--space-md);
+        }
+        .n1-area__img-wrap {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            min-height: 0;
+        }
+        .n1-area__img-wrap img {
+            max-height: 48vh; max-width: 70%;
+            object-fit: contain;
+            border-radius: var(--r-xl);
+            filter: drop-shadow(0 8px 24px rgba(0,0,0,0.08));
+            cursor: pointer; user-select: none;
+            transition: transform 0.3s ease-out;
+        }
+        .n1-area__img-wrap img:hover { transform: scale(1.02); }
+        .n1-area__img-wrap img.pulse-hint {
+            animation: gentle-pulse 2s ease-in-out infinite;
+        }
+        .n1-word {
+            min-height: 80px;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+        }
+
+        /* Nível 2/3: corpo todo + card lateral */
+        .n23-area {
+            flex: 1; display: flex;
+            align-items: center; justify-content: center;
+            gap: var(--space-2xl);
+            min-height: 0; padding: var(--space-md) var(--space-xl);
+        }
+        .n23-body {
+            flex: 0 0 40%; max-width: 380px;
+            display: flex; align-items: center; justify-content: center;
+            height: 100%; position: relative;
+        }
+        .n23-body .body-wrap img {
+            max-height: calc(100vh - 180px);
+        }
+        .n23-card {
+            flex: 1; max-width: 400px;
+            display: flex; flex-direction: column;
+            gap: var(--space-md);
+            align-items: stretch; justify-content: center;
+        }
+        .n23-reveal {
+            display: flex; align-items: center; gap: var(--space-md);
+            animation: word-appear 0.4s ease-out;
+        }
+        .n23-reveal img {
+            width: 80px; height: 80px; object-fit: contain;
+            border-radius: var(--r-md);
+            filter: drop-shadow(0 3px 8px rgba(0,0,0,0.06));
+        }
+
+        @media (max-width: 768px) {
+            .n23-area { flex-direction: column; gap: var(--space-md); padding: var(--space-sm); }
+            .n23-body { flex: 0 0 auto; max-height: 40vh; max-width: 100%; }
+            .n23-body .body-wrap img { max-height: 36vh; }
+            .n23-card { max-width: 100%; }
+            .n1-area__img-wrap img { max-height: 38vh; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-page">
+
+    <!-- ==================== HEADER ==================== -->
+    <div class="activity-header">
+        <button class="activity-header__back" onclick="window.location.href='../home.html'" aria-label="Voltar">
+            <i class="fi fi-br-arrow-left"></i>
+        </button>
+        <div class="activity-header__info">
+            <div class="activity-header__title">Corpo Humano</div>
+            <div class="activity-header__subtitle">Etapa 1 — Reconhecer</div>
+        </div>
+        <span class="nivel-tag" id="nivelTag">Nível 1</span>
+        <div class="progress-inline">
+            <div class="progress-inline__bar">
+                <div class="progress-inline__fill" id="progressFill" style="width:0%"></div>
+            </div>
+            <span class="progress-inline__text" id="progressText">0/5</span>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN (populated by JS per level) ==================== -->
+    <div id="mainArea"></div>
+
+    <!-- ==================== MASCOT BAR ==================== -->
+    <div class="mascot-bar">
+        <img src="../../public/assets/imagens/dino2.png" alt="Mascote LEX" class="mascot-bar__img">
+        <div class="mascot-bar__bubble" id="mascotMsg">
+            Vamos aprender as partes do corpo!
+        </div>
+    </div>
+
+    <!-- ==================== STEP DOTS ==================== -->
+    <div class="step-dots" id="stepDots"></div>
+
+</div>
+
+<!-- ==================== COMPLETION OVERLAY ==================== -->
+<div class="complete-overlay" id="doneOverlay">
+    <div class="complete-box">
+        <img src="../../public/assets/imagens/dinooriginal.png" alt="Parabéns!">
+        <h2 style="font-size:1.4rem; font-weight:800; margin-bottom:6px;">Parabéns! <i class="fi fi-br-star" style="color:#f59e0b; font-size:1.1rem; vertical-align:middle;"></i></h2>
+        <p style="color:var(--c-text-soft); font-size:0.85rem;" id="doneMsg">
+            Você aprendeu as partes do corpo!
+        </p>
+        <div class="complete-stats">
+            <div class="complete-stat">
+                <div class="complete-stat__val" id="doneXP">+50</div>
+                <div class="complete-stat__lbl">XP Ganho</div>
+            </div>
+            <div class="complete-stat">
+                <div class="complete-stat__val" id="doneAcertos">5/5</div>
+                <div class="complete-stat__lbl">Acertos</div>
+            </div>
+        </div>
+        <div class="complete-actions">
+            <button class="btn btn--secondary" onclick="window.location.reload()">
+                <i class="fi fi-br-rotate-right" style="margin-right:4px;"></i> Repetir
+            </button>
+            <button class="btn btn--primary" onclick="goNext()">
+                Próxima Etapa <i class="fi fi-br-arrow-right" style="margin-left:6px;"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SCRIPTS ==================== -->
+<script src="../../public/js/roar-storage.js"></script>
+<script>
+// ============================================================
+// CONFIG & STATE
+// ============================================================
+const roarData  = ROAR.init();
+const userNivel = roarData.nivel || 1;
+
+const IMG_BASE = '../../public/assets/imagens/modulos/corpo_humano/';
+
+// 5 partes (sem L/R)
+const PARTS = [
+    { id: 'head',  label_en: 'HEAD',  label_pt: 'Cabeça',  img_real: 'corpo_humano_real/Cabeça.png',  img_vetor: 'corpo_humano_vetor/Cabeça.png',  mascot: 'Toque na cabeça!',  mascot_find: 'Encontre a cabeça!' },
+    { id: 'arm',   label_en: 'ARM',   label_pt: 'Braço',   img_real: 'corpo_humano_real/Braço.png',   img_vetor: 'corpo_humano_vetor/Braço.png',   mascot: 'Toque no braço!',   mascot_find: 'Encontre o braço!' },
+    { id: 'belly', label_en: 'BELLY', label_pt: 'Barriga', img_real: 'corpo_humano_real/Barriga.png', img_vetor: 'corpo_humano_vetor/Barriga.png', mascot: 'Toque na barriga!', mascot_find: 'Encontre a barriga!' },
+    { id: 'leg',   label_en: 'LEG',   label_pt: 'Perna',   img_real: 'corpo_humano_real/Perna.png',   img_vetor: 'corpo_humano_vetor/Perna.png',   mascot: 'Toque na perna!',   mascot_find: 'Encontre a perna!' },
+    { id: 'foot',  label_en: 'FOOT',  label_pt: 'Pé',      img_real: 'corpo_humano_real/Pé.png',      img_vetor: 'corpo_humano_vetor/Pé.png',      mascot: 'Toque no pé!',      mascot_find: 'Encontre o pé!' },
+];
+
+// Hitbox coords for corpo_todo (percentages)
+const HITBOXES = {
+    head:  { top: 8,   left: 20, width: 60, height: 30 },
+    arm:   { top: 38,  left: 8,  width: 30, height: 26 },
+    belly: { top: 38,  left: 38, width: 28, height: 24 },
+    leg:   { top: 62,  left: 30, width: 40, height: 24 },
+    foot:  { top: 84,  left: 18, width: 64, height: 14 },
+};
+
+let currentIndex = 0;
+let foundParts   = new Set();
+let acertos      = 0;
+let erros        = 0;
+let timeDelayTimer = null;
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+    // Nivel badge
+    const nivelTag = document.getElementById('nivelTag');
+    const labels = { 1: 'Nível 1 — Visual Puro', 2: 'Nível 2 — Aprendiz Guiado', 3: 'Nível 3 — Autonomia' };
+    const classes = { 1: 'nivel-tag--1', 2: 'nivel-tag--2', 3: 'nivel-tag--3' };
+    nivelTag.textContent = labels[userNivel];
+    nivelTag.className = 'nivel-tag ' + classes[userNivel];
+
+    renderStepDots();
+
+    if (userNivel === 1) {
+        renderLevel1();
+    } else {
+        renderLevel23();
+    }
+}
+
+// ============================================================
+// STEP DOTS
+// ============================================================
+function renderStepDots() {
+    const container = document.getElementById('stepDots');
+    container.innerHTML = '';
+    PARTS.forEach((_, i) => {
+        const dot = document.createElement('div');
+        dot.className = 'step-dot' + (i === 0 ? ' current' : '');
+        dot.id = `dot-${i}`;
+        container.appendChild(dot);
+    });
+}
+
+function updateDots() {
+    PARTS.forEach((_, i) => {
+        const dot = document.getElementById(`dot-${i}`);
+        if (!dot) return;
+        dot.classList.remove('current', 'done');
+        if (i < currentIndex) dot.classList.add('done');
+        else if (i === currentIndex) dot.classList.add('current');
+    });
+}
+
+function updateProgress() {
+    const total = PARTS.length;
+    const done  = foundParts.size;
+    document.getElementById('progressFill').style.width = `${(done / total) * 100}%`;
+    document.getElementById('progressText').textContent = `${done}/${total}`;
+    updateDots();
+}
+
+// ============================================================
+// LEVEL 1 — Visual Puro (Errorless Learning)
+// Mostra foto real isolada → toca → palavra aparece
+// ============================================================
+function renderLevel1() {
+    const main = document.getElementById('mainArea');
+    main.innerHTML = `
+        <div class="n1-area">
+            <div class="n1-area__img-wrap">
+                <img id="n1Img" src="" alt="Parte do corpo" onclick="handleN1Tap()">
+            </div>
+            <div class="n1-word" id="n1Word"></div>
+        </div>
+    `;
+    showN1Part();
+}
+
+function showN1Part() {
+    if (currentIndex >= PARTS.length) { completeActivity(); return; }
+
+    const part = PARTS[currentIndex];
+    const img  = document.getElementById('n1Img');
+    const wordDiv = document.getElementById('n1Word');
+
+    // Reset
+    img.src = IMG_BASE + part.img_real;
+    img.alt = part.label_pt;
+    img.classList.remove('pulse-hint');
+    wordDiv.innerHTML = '';
+
+    // Mascot speaks PT-BR
+    setMascot(part.mascot);
+
+    // Auto-audio (pronunciation)
+    setTimeout(() => speak(part.label_en), 400);
+
+    // Time delay: if no tap in 5s, pulse hint
+    clearTimeout(timeDelayTimer);
+    timeDelayTimer = setTimeout(() => {
+        img.classList.add('pulse-hint');
+    }, 5000);
+}
+
+function handleN1Tap() {
+    if (currentIndex >= PARTS.length) return;
+    clearTimeout(timeDelayTimer);
+
+    const part = PARTS[currentIndex];
+    const img  = document.getElementById('n1Img');
+    const wordDiv = document.getElementById('n1Word');
+
+    img.classList.remove('pulse-hint');
+
+    // Show word reveal
+    acertos++;
+    foundParts.add(part.id);
+    wordDiv.innerHTML = `
+        <div class="word-reveal">
+            <div class="word-reveal__word">${part.label_en}</div>
+            <div class="word-reveal__pt">${part.label_pt}</div>
+        </div>
+    `;
+
+    // Audio
+    speak(part.label_en);
+
+    // Mascot celebrates
+    setMascot('Muito bem! <i class="fi fi-br-star" style="color:#f59e0b;"></i>');
+
+    updateProgress();
+
+    // Auto-advance after 2.5s
+    setTimeout(() => {
+        currentIndex++;
+        showN1Part();
+    }, 2500);
+}
+
+// ============================================================
+// LEVEL 2 & 3 — Corpo todo com hitboxes
+// Nível 2: mascote orienta, hitbox visível, reveal ao acertar
+// Nível 3: mostra palavra EN, hitbox invisível, sem dica
+// ============================================================
+function renderLevel23() {
+    const imgFile = 'corpo_humano_vetor/Corpo_todo.png';
+    const main = document.getElementById('mainArea');
+
+    main.innerHTML = `
+        <div class="n23-area">
+            <div class="n23-body">
+                <div class="body-wrap" id="bodyWrap">
+                    <img src="${IMG_BASE}${imgFile}" alt="Corpo humano" id="bodyImg">
+                </div>
+            </div>
+            <div class="n23-card">
+                <div class="target-card" id="targetCard">
+                    <div class="target-card__sub" id="targetSub"></div>
+                    <div class="target-card__word" id="targetWord">—</div>
+                    ${userNivel === 3 ? '<button class="audio-btn" id="audioBtn" onclick="playAudio()" style="display:none;"><i class="fi fi-br-volume"></i> Ouvir</button>' : ''}
+                </div>
+                <div class="feedback-area" id="fbArea"></div>
+                <div id="revealArea"></div>
+            </div>
+        </div>
+    `;
+
+    renderHitboxes();
+    showN23Target();
+}
+
+function renderHitboxes() {
+    const wrap = document.getElementById('bodyWrap');
+
+    PARTS.forEach(part => {
+        const div = document.createElement('div');
+        div.className = 'hb' + (userNivel === 3 ? ' hb--invisible' : '');
+        div.id = `hb-${part.id}`;
+        div.dataset.id = part.id;
+
+        const c = HITBOXES[part.id];
+        div.style.top    = `${c.top}%`;
+        div.style.left   = `${c.left}%`;
+        div.style.width  = `${c.width}%`;
+        div.style.height = `${c.height}%`;
+
+        div.addEventListener('click', () => handleHitboxClick(part));
+        wrap.appendChild(div);
+    });
+}
+
+function showN23Target() {
+    if (currentIndex >= PARTS.length) { completeActivity(); return; }
+
+    const part = PARTS[currentIndex];
+    const targetWord = document.getElementById('targetWord');
+    const targetSub  = document.getElementById('targetSub');
+    const fbArea     = document.getElementById('fbArea');
+    const revealArea = document.getElementById('revealArea');
+
+    fbArea.innerHTML = '';
+    revealArea.innerHTML = '';
+
+    if (userNivel === 2) {
+        // Nível 2: mascote diz em PT, destaque do alvo
+        targetSub.textContent = 'Encontre no corpo:';
+        targetWord.textContent = part.label_en;
+        setMascot(part.mascot_find);
+
+        // Highlight target hitbox
+        document.querySelectorAll('.hb').forEach(h => h.classList.remove('active-target'));
+        const hbEl = document.getElementById(`hb-${part.id}`);
+        if (hbEl && !hbEl.classList.contains('found')) {
+            hbEl.classList.add('active-target');
+        }
+    } else {
+        // Nível 3: mostra palavra EN, sem dica PT
+        targetSub.textContent = 'Qual parte é essa?';
+        targetWord.textContent = part.label_en;
+        setMascot('Encontre essa parte! <i class="fi fi-br-search" style="font-size:0.8rem;"></i>');
+
+        document.querySelectorAll('.hb').forEach(h => h.classList.remove('active-target'));
+    }
+
+    updateDots();
+}
+
+function handleHitboxClick(clickedPart) {
+    if (foundParts.has(clickedPart.id)) return;
+
+    const target = PARTS[currentIndex];
+    const fbArea = document.getElementById('fbArea');
+    const hbEl   = document.getElementById(`hb-${clickedPart.id}`);
+
+    if (clickedPart.id === target.id) {
+        // CORRECT
+        acertos++;
+        foundParts.add(clickedPart.id);
+        hbEl.classList.remove('active-target');
+        hbEl.classList.add('found');
+
+        fbArea.innerHTML = '<div class="fb-icon fb-icon--ok"><i class="fi fi-br-check"></i></div>';
+
+        // Reveal: show image + word
+        const revealArea = document.getElementById('revealArea');
+        const imgFile = userNivel === 2 ? clickedPart.img_vetor : clickedPart.img_vetor;
+        revealArea.innerHTML = `
+            <div class="n23-reveal">
+                <img src="${IMG_BASE}${imgFile}" alt="${clickedPart.label_pt}">
+                <div class="word-reveal">
+                    <div class="word-reveal__word word-reveal__word--small">${clickedPart.label_en}</div>
+                    <div class="word-reveal__pt">${clickedPart.label_pt}</div>
+                </div>
+            </div>
+        `;
+
+        // Audio on correct (level 2)
+        if (userNivel === 2) speak(clickedPart.label_en);
+
+        setMascot('Muito bem! <i class="fi fi-br-star" style="color:#f59e0b;"></i>');
+        updateProgress();
+
+        // Advance after 2s
+        setTimeout(() => {
+            currentIndex++;
+            showN23Target();
+        }, 2000);
+    } else {
+        // WRONG — gentle shake, no negative sound
+        erros++;
+        hbEl.classList.add('wrong-shake');
+        setTimeout(() => hbEl.classList.remove('wrong-shake'), 500);
+
+        fbArea.innerHTML = '<div class="fb-icon fb-icon--fail"><i class="fi fi-br-cross"></i></div>';
+        setMascot('Tente de novo! <i class="fi fi-br-refresh" style="font-size:0.8rem;"></i>');
+
+        // Clear feedback after 1.5s
+        setTimeout(() => { fbArea.innerHTML = ''; }, 1500);
+    }
+}
+
+// ============================================================
+// COMPLETE
+// ============================================================
+function completeActivity() {
+    const total   = PARTS.length;
+    const xpGanho = Math.round(50 * (acertos / total));
+
+    document.getElementById('doneXP').textContent     = `+${xpGanho}`;
+    document.getElementById('doneAcertos').textContent = `${acertos}/${total}`;
+    document.getElementById('doneMsg').textContent     = `Você aprendeu ${acertos} partes do corpo!`;
+
+    ROAR.addXP(xpGanho);
+    ROAR.saveProgress('corpo-humano', {
+        etapaAtual: 2,
+        acertos: acertos,
+        erros: erros,
+        xpGanho: xpGanho
+    });
+
+    document.getElementById('doneOverlay').classList.add('open');
+    setMascot('Incrível! Você mandou bem! <i class="fi fi-br-star" style="color:#f59e0b;"></i>');
+}
+
+// ============================================================
+// AUDIO (SpeechSynthesis)
+// ============================================================
+function speak(word) {
+    if ('speechSynthesis' in window) {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(word);
+        u.lang  = 'en-US';
+        u.rate  = 0.7;  // Slower for TEA processing
+        u.pitch = 1.05;
+        speechSynthesis.speak(u);
+    }
+}
+
+function playAudio() {
+    const part = PARTS[currentIndex];
+    if (part) speak(part.label_en);
+}
+
+// ============================================================
+// MASCOT
+// ============================================================
+function setMascot(msg) {
+    document.getElementById('mascotMsg').innerHTML = msg;
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function goNext() {
+    window.location.href = 'arraste.html';
+}
+
+// ============================================================
+// START
+// ============================================================
+init();
+</script>
+</body>
+</html>

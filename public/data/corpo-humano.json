@@ -1,0 +1,87 @@
+{
+  "id": "corpo-humano",
+  "tema": "Vocabulary",
+  "titulo": "Corpo Humano",
+  "tituloEN": "Human Body",
+  "icon": "fi fi-br-portrait",
+  "xpTotal": 50,
+
+  "partes": [
+    {
+      "id": "head",
+      "label_en": "HEAD",
+      "label_pt": "Cabeça",
+      "img_real": "corpo_humano_real/Cabeça.png",
+      "img_vetor": "corpo_humano_vetor/Cabeça.png",
+      "mascot_cmd": "Toque na cabeça!",
+      "mascot_drag": "Essa é a cabeça!",
+      "mascot_find": "Encontre a cabeça!"
+    },
+    {
+      "id": "arm",
+      "label_en": "ARM",
+      "label_pt": "Braço",
+      "img_real": "corpo_humano_real/Braço.png",
+      "img_vetor": "corpo_humano_vetor/Braço.png",
+      "mascot_cmd": "Toque no braço!",
+      "mascot_drag": "Esse é o braço!",
+      "mascot_find": "Encontre o braço!"
+    },
+    {
+      "id": "belly",
+      "label_en": "BELLY",
+      "label_pt": "Barriga",
+      "img_real": "corpo_humano_real/Barriga.png",
+      "img_vetor": "corpo_humano_vetor/Barriga.png",
+      "mascot_cmd": "Toque na barriga!",
+      "mascot_drag": "Essa é a barriga!",
+      "mascot_find": "Encontre a barriga!"
+    },
+    {
+      "id": "leg",
+      "label_en": "LEG",
+      "label_pt": "Perna",
+      "img_real": "corpo_humano_real/Perna.png",
+      "img_vetor": "corpo_humano_vetor/Perna.png",
+      "mascot_cmd": "Toque na perna!",
+      "mascot_drag": "Essa é a perna!",
+      "mascot_find": "Encontre a perna!"
+    },
+    {
+      "id": "foot",
+      "label_en": "FOOT",
+      "label_pt": "Pé",
+      "img_real": "corpo_humano_real/Pé.png",
+      "img_vetor": "corpo_humano_vetor/Pé.png",
+      "mascot_cmd": "Toque no pé!",
+      "mascot_drag": "Esse é o pé!",
+      "mascot_find": "Encontre o pé!"
+    }
+  ],
+
+  "hitboxes_corpo_todo": {
+    "head":  { "top": 0,  "left": 18, "width": 64, "height": 30 },
+    "arm":   { "top": 35, "left": 2,  "width": 28, "height": 30 },
+    "belly": { "top": 35, "left": 30, "width": 40, "height": 25 },
+    "leg":   { "top": 62, "left": 22, "width": 56, "height": 25 },
+    "foot":  { "top": 87, "left": 17, "width": 66, "height": 13 }
+  },
+
+  "niveis": {
+    "input": {
+      "1": { "autoAudio": true, "timeDelay": 5000, "highlightTarget": true },
+      "2": { "autoAudio": false, "timeDelay": 0, "highlightTarget": true },
+      "3": { "autoAudio": false, "timeDelay": 0, "highlightTarget": false }
+    },
+    "manipulacao": {
+      "1": { "tentativas": 999, "showImage": true, "cardSize": "large" },
+      "2": { "tentativas": 3,   "showImage": false, "cardSize": "medium" },
+      "3": { "tentativas": 2,   "showImage": false, "cardSize": "small" }
+    },
+    "output": {
+      "1": { "opcoes": 2, "tempoLimite": null, "dica": true, "autoAudio": true },
+      "2": { "opcoes": 3, "tempoLimite": null, "dica": false, "autoAudio": false },
+      "3": { "opcoes": 4, "tempoLimite": 30,   "dica": false, "autoAudio": false }
+    }
+  }
+}

@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ROAR — Corpo Humano (Manipulação Ativa)</title>
+    <meta name="description" content="Atividade adaptativa: Arraste e solte as partes do corpo humano.">
+    <link rel="stylesheet" href="../../public/css/global.css">
+    <link rel="stylesheet" href="../../public/css/game.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/4.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <style>
+        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+
+        /* Layout principal: drop zones + drag cards */
+        .drag-main {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: var(--space-md); min-height: 0;
+            padding: var(--space-md) var(--space-xl);
+            overflow: hidden;
+        }
+
+        /* Nível 1: split — imagens arrastáveis à esquerda, silhueta à direita */
+        .drag-split {
+            flex: 1; display: flex;
+            align-items: center; justify-content: center;
+            gap: var(--space-2xl); width: 100%;
+            min-height: 0;
+        }
+        .drag-split__cards {
+            display: grid;
+            grid-template-columns: repeat(3, auto);
+            gap: 12px;
+            justify-content: center;
+            align-content: center;
+            flex-shrink: 0;
+        }
+        .drag-split__body {
+            flex: 1; max-width: 350px;
+            display: flex; align-items: center; justify-content: center;
+            position: relative; height: 100%;
+        }
+        .drag-split__body .body-wrap img {
+            max-height: calc(100vh - 200px);
+            opacity: 0.15;
+        }
+
+        /* Drop zones no corpo (nível 1) */
+        .body-drop {
+            position: absolute;
+            border: 3px dashed rgba(133,199,242,0.50);
+            border-radius: var(--r-lg);
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.3s ease-out;
+            min-width: 80px; min-height: 60px;
+            box-sizing: border-box;
+        }
+        .body-drop.over {
+            border-color: var(--c-blue-light);
+            background: rgba(133,199,242,0.20);
+        }
+        .body-drop.filled {
+            border-style: solid;
+            border-color: #22c55e;
+            background: rgba(34, 197, 94, 0.22);
+        }
+        .body-drop.wrong {
+            border-color: rgba(239,68,68,0.6);
+            background: rgba(239,68,68,0.15);
+            animation: hb-shake 0.4s ease-out;
+        }
+        .drop-zone__placed-label {
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: #15803d;
+            background: rgba(255, 255, 255, 0.92);
+            padding: 4px 10px;
+            border-radius: var(--r-full);
+            display: inline-flex;
+            align-items: center;
+            box-shadow: var(--shadow-sm);
+            pointer-events: none;
+        }
+        .body-drop--pulse {
+            animation: zone-pulse 2s ease-in-out infinite;
+        }
+
+        /* Nível 2: grid de drop zones + drag area */
+        .drag-grid-area {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: var(--space-lg); width: 100%; min-height: 0;
+        }
+        .drop-grid {
+            display: grid; gap: var(--space-md);
+            width: 100%; max-width: 560px;
+        }
+        .drop-grid--5 { grid-template-columns: repeat(3, 1fr); }
+        .drop-zone__label {
+            font-size: 0.78rem; font-weight: 500;
+            color: var(--c-text-soft); pointer-events: none;
+        }
+        .drop-zone__placed {
+            font-weight: 700; color: var(--c-blue-dark);
+            font-size: 0.88rem; pointer-events: none;
+        }
+
+        /* Nível 3: silhueta + palavras embaixo */
+        .drag-split--n3 {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: var(--space-md); width: 100%; min-height: 0;
+        }
+        .drag-split--n3 .drag-split__body {
+            flex: 1; max-width: 280px; width: 100%;
+            display: flex; align-items: center; justify-content: center;
+            position: relative; min-height: 0;
+        }
+        .drag-split--n3 .body-wrap img {
+            max-height: calc(100vh - 260px);
+            opacity: 0.18;
+        }
+        .drag-split--n3 .drag-area {
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 768px) {
+            .drag-split { flex-direction: column; gap: var(--space-md); }
+            .drag-split__cards { display: grid; grid-template-columns: repeat(3, auto); gap: 8px; justify-content: center; }
+            .drag-split__body { max-height: 40vh; }
+            .drag-split__body .body-wrap img { max-height: 36vh; }
+            .drag-split--n3 .body-wrap img { max-height: 34vh; }
+            .drop-grid--5 { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-page">
+
+    <!-- ==================== HEADER ==================== -->
+    <div class="activity-header">
+        <button class="activity-header__back" onclick="window.location.href='../home.html'" aria-label="Voltar">
+            <i class="fi fi-br-arrow-left"></i>
+        </button>
+        <div class="activity-header__info">
+            <div class="activity-header__title">Corpo Humano</div>
+            <div class="activity-header__subtitle">Etapa 2 — Arrastar e Soltar</div>
+        </div>
+        <span class="nivel-tag" id="nivelTag">Nível 1</span>
+        <div class="progress-inline">
+            <div class="progress-inline__bar">
+                <div class="progress-inline__fill" id="progressFill" style="width:0%"></div>
+            </div>
+            <span class="progress-inline__text" id="progressText">0/5</span>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN (populated by JS) ==================== -->
+    <div id="mainArea" class="drag-main"></div>
+
+    <!-- ==================== MASCOT BAR ==================== -->
+    <div class="mascot-bar">
+        <img src="../../public/assets/imagens/dino2.png" alt="Mascote LEX" class="mascot-bar__img">
+        <div class="mascot-bar__bubble" id="mascotMsg">Arraste as partes para o lugar certo!</div>
+        <div id="tentativasInfo" style="flex-shrink:0;"></div>
+        <button class="btn btn--primary" id="nextBtn" onclick="goNext()" style="display:none;">
+            Próxima Etapa <i class="fi fi-br-arrow-right" style="margin-left:6px;"></i>
+        </button>
+    </div>
+
+</div>
+
+<!-- ==================== COMPLETION OVERLAY ==================== -->
+<div class="complete-overlay" id="doneOverlay">
+    <div class="complete-box">
+        <img src="../../public/assets/imagens/dinooriginal.png" alt="Parabéns!">
+        <h2 style="font-size:1.4rem; font-weight:800; margin-bottom:6px;">Parabéns! <i class="fi fi-br-star" style="color:#f59e0b; font-size:1.1rem; vertical-align:middle;"></i></h2>
+        <p style="color:var(--c-text-soft); font-size:0.85rem;" id="doneMsg">Você montou o corpo!</p>
+        <div class="complete-stats">
+            <div class="complete-stat">
+                <div class="complete-stat__val" id="doneXP">+50</div>
+                <div class="complete-stat__lbl">XP Ganho</div>
+            </div>
+            <div class="complete-stat">
+                <div class="complete-stat__val" id="doneAcertos">5/5</div>
+                <div class="complete-stat__lbl">Acertos</div>
+            </div>
+        </div>
+        <div class="complete-actions">
+            <button class="btn btn--secondary" onclick="window.location.reload()">
+                <i class="fi fi-br-rotate-right" style="margin-right:4px;"></i> Repetir
+            </button>
+            <button class="btn btn--primary" onclick="goNext()">
+                Próxima Etapa <i class="fi fi-br-arrow-right" style="margin-left:6px;"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SCRIPTS ==================== -->
+<script src="../../public/js/roar-storage.js"></script>
+<script>
+// ============================================================
+// CONFIG & STATE
+// ============================================================
+const roarData  = ROAR.init();
+const userNivel = roarData.nivel || 1;
+const IMG_BASE  = '../../public/assets/imagens/modulos/corpo_humano/';
+
+const PARTS = [
+    { id: 'head',  label_en: 'HEAD',  label_pt: 'Cabeça',  img_real: 'corpo_humano_real/Cabeça.png',  img_vetor: 'corpo_humano_vetor/Cabeça.png',  mascot_drag: 'Essa é a cabeça!' },
+    { id: 'arm',   label_en: 'ARM',   label_pt: 'Braço',   img_real: 'corpo_humano_real/Braço.png',   img_vetor: 'corpo_humano_vetor/Braço.png',   mascot_drag: 'Esse é o braço!' },
+    { id: 'belly', label_en: 'BELLY', label_pt: 'Barriga', img_real: 'corpo_humano_real/Barriga.png', img_vetor: 'corpo_humano_vetor/Barriga.png', mascot_drag: 'Essa é a barriga!' },
+    { id: 'leg',   label_en: 'LEG',   label_pt: 'Perna',   img_real: 'corpo_humano_real/Perna.png',   img_vetor: 'corpo_humano_vetor/Perna.png',   mascot_drag: 'Essa é a perna!' },
+    { id: 'foot',  label_en: 'FOOT',  label_pt: 'Pé',      img_real: 'corpo_humano_real/Pé.png',      img_vetor: 'corpo_humano_vetor/Pé.png',      mascot_drag: 'Esse é o pé!' },
+];
+
+const HITBOXES = {
+    head:  { top: 10,   left: 20, width: 60, height: 33 },
+    arm:   { top: 42,  left: 0,  width: 20, height: 26 },
+    belly: { top: 42,  left: 39, width: 20, height: 25 },
+    leg:   { top: 66,  left: 30, width: 40, height: 19 },
+    foot:  { top: 84,  left: 18, width: 64, height: 13 },
+};
+
+const NIVEL_CFG = {
+    1: { tentativas: 999, showImage: true,  cardSize: 'large' },
+    2: { tentativas: 3,   showImage: false, cardSize: 'medium' },
+    3: { tentativas: 2,   showImage: false, cardSize: 'small' },
+};
+
+let placedCount = 0;
+let acertos     = 0;
+let erros       = 0;
+let maxErros    = NIVEL_CFG[userNivel].tentativas;
+let cfg         = NIVEL_CFG[userNivel];
+
+// Touch drag state
+let touchDragEl = null, touchGhost = null, touchOffX = 0, touchOffY = 0;
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+    const nivelTag = document.getElementById('nivelTag');
+    const labels = { 1: 'Nível 1 — Visual Puro', 2: 'Nível 2 — Aprendiz Guiado', 3: 'Nível 3 — Autonomia' };
+    const classes = { 1: 'nivel-tag--1', 2: 'nivel-tag--2', 3: 'nivel-tag--3' };
+    nivelTag.textContent = labels[userNivel];
+    nivelTag.className = 'nivel-tag ' + classes[userNivel];
+
+    updateTentativas();
+
+    if (userNivel === 1) {
+        renderLevel1();
+        setMascot('Arraste cada parte para o corpo!');
+    } else {
+        renderLevel23();
+        setMascot(userNivel === 2 ? 'Arraste cada palavra para o lugar certo!' : 'Monte o corpo!');
+    }
+}
+
+// ============================================================
+// LEVEL 1 — Drag images to silhouette
+// ============================================================
+function renderLevel1() {
+    const main = document.getElementById('mainArea');
+    const shuffledParts = shuffleArray([...PARTS]);
+
+    main.innerHTML = `
+        <div class="drag-split">
+            <div class="drag-split__cards" id="dragCards"></div>
+            <div class="drag-split__body">
+                <div class="body-wrap" id="bodyWrap">
+                    <img src="${IMG_BASE}corpo_humano_vetor/Corpo_todo.png" alt="Silhueta do corpo">
+                </div>
+            </div>
+        </div>
+    `;
+
+    // Create drop zones on body
+    const wrap = document.getElementById('bodyWrap');
+    PARTS.forEach(part => {
+        const zone = document.createElement('div');
+        zone.className = 'body-drop body-drop--pulse';
+        zone.dataset.partId = part.id;
+        const c = HITBOXES[part.id];
+        zone.style.top    = `${c.top}%`;
+        zone.style.left   = `${c.left}%`;
+        zone.style.width  = `${c.width}%`;
+        zone.style.height = `${c.height}%`;
+
+        // Label hint
+        zone.innerHTML = `<span class="drop-zone__label">${part.label_pt}</span>`;
+
+        zone.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+        zone.addEventListener('dragenter', e => { e.preventDefault(); if (!zone.classList.contains('filled')) zone.classList.add('over'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+        zone.addEventListener('drop', e => handleDrop(e, zone));
+
+        wrap.appendChild(zone);
+    });
+
+    // Create drag cards (real images)
+    const cardsArea = document.getElementById('dragCards');
+    shuffledParts.forEach(part => {
+        const card = document.createElement('div');
+        card.className = 'drag-card drag-card--large';
+        card.draggable = true;
+        card.dataset.partId = part.id;
+        card.id = 'card-' + part.id;
+        card.innerHTML = `
+            <img class="drag-card__img drag-card__img--large" src="${IMG_BASE}${part.img_real}" alt="${part.label_pt}">
+            <span>${part.label_en}</span>
+        `;
+
+        card.addEventListener('dragstart', handleDragStart);
+        card.addEventListener('dragend', handleDragEnd);
+        card.addEventListener('touchstart', handleTouchStart, { passive: false });
+        card.addEventListener('touchmove', handleTouchMove, { passive: false });
+        card.addEventListener('touchend', handleTouchEnd, { passive: false });
+
+        cardsArea.appendChild(card);
+    });
+}
+
+// ============================================================
+// LEVEL 2 — Drop zones grid + word cards
+// ============================================================
+function renderLevel23() {
+    const main = document.getElementById('mainArea');
+    const shuffledParts = shuffleArray([...PARTS]);
+
+    if (userNivel === 3) {
+        renderLevel3(main, shuffledParts);
+        return;
+    }
+
+    // Level 2: grid of labeled drop zones + word cards
+    main.innerHTML = `
+        <div class="drag-grid-area">
+            <div class="drop-grid drop-grid--5" id="dropGrid"></div>
+            <div class="drag-area" id="dragArea"></div>
+        </div>
+    `;
+
+    const grid = document.getElementById('dropGrid');
+    PARTS.forEach(part => {
+        const zone = document.createElement('div');
+        zone.className = 'drop-zone drop-zone--pulse';
+        zone.dataset.partId = part.id;
+        zone.innerHTML = `<span class="drop-zone__label">${part.label_pt}</span>`;
+
+        zone.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+        zone.addEventListener('dragenter', e => { e.preventDefault(); if (!zone.classList.contains('filled')) zone.classList.add('over'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+        zone.addEventListener('drop', e => handleDrop(e, zone));
+
+        grid.appendChild(zone);
+    });
+
+    const area = document.getElementById('dragArea');
+    shuffledParts.forEach(part => {
+        const card = document.createElement('div');
+        card.className = 'drag-card drag-card--medium';
+        card.draggable = true;
+        card.dataset.partId = part.id;
+        card.dataset.label  = part.label_en;
+        card.id = 'card-' + part.id;
+        card.textContent = part.label_en;
+
+        card.addEventListener('dragstart', handleDragStart);
+        card.addEventListener('dragend', handleDragEnd);
+        card.addEventListener('touchstart', handleTouchStart, { passive: false });
+        card.addEventListener('touchmove', handleTouchMove, { passive: false });
+        card.addEventListener('touchend', handleTouchEnd, { passive: false });
+
+        area.appendChild(card);
+    });
+}
+
+// ============================================================
+// LEVEL 3 — Silhouette body + word cards below (no zone labels)
+// ============================================================
+function renderLevel3(main, shuffledParts) {
+    main.innerHTML = `
+        <div class="drag-split--n3">
+            <div class="drag-split__body">
+                <div class="body-wrap" id="bodyWrap">
+                    <img src="${IMG_BASE}corpo_humano_vetor/Corpo_todo.png" alt="Silhueta do corpo">
+                </div>
+            </div>
+            <div class="drag-area" id="dragArea"></div>
+        </div>
+    `;
+
+    // Drop zones over body (no labels — must know by memory)
+    const wrap = document.getElementById('bodyWrap');
+    PARTS.forEach(part => {
+        const zone = document.createElement('div');
+        zone.className = 'body-drop';
+        zone.dataset.partId = part.id;
+        const c = HITBOXES[part.id];
+        zone.style.top    = `${c.top}%`;
+        zone.style.left   = `${c.left}%`;
+        zone.style.width  = `${c.width}%`;
+        zone.style.height = `${c.height}%`;
+        // No label hint on level 3!
+
+        zone.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+        zone.addEventListener('dragenter', e => { e.preventDefault(); if (!zone.classList.contains('filled')) zone.classList.add('over'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+        zone.addEventListener('drop', e => handleDrop(e, zone));
+
+        wrap.appendChild(zone);
+    });
+
+    // Word cards (small, no images)
+    const area = document.getElementById('dragArea');
+    shuffledParts.forEach(part => {
+        const card = document.createElement('div');
+        card.className = 'drag-card drag-card--small';
+        card.draggable = true;
+        card.dataset.partId = part.id;
+        card.dataset.label  = part.label_en;
+        card.id = 'card-' + part.id;
+        card.textContent = part.label_en;
+
+        card.addEventListener('dragstart', handleDragStart);
+        card.addEventListener('dragend', handleDragEnd);
+        card.addEventListener('touchstart', handleTouchStart, { passive: false });
+        card.addEventListener('touchmove', handleTouchMove, { passive: false });
+        card.addEventListener('touchend', handleTouchEnd, { passive: false });
+
+        area.appendChild(card);
+    });
+}
+
+// ============================================================
+// HTML5 DRAG & DROP
+// ============================================================
+let currentDragId = null;
+
+function handleDragStart(e) {
+    currentDragId = e.target.dataset.partId;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', currentDragId);
+    e.target.style.opacity = '0.4';
+
+    // Level 1: mascot narrates
+    if (userNivel === 1) {
+        const part = PARTS.find(p => p.id === currentDragId);
+        if (part) setMascot(part.mascot_drag);
+    }
+}
+
+function handleDragEnd(e) {
+    e.target.style.opacity = '';
+    currentDragId = null;
+    clearAllOver();
+}
+
+function handleDrop(e, zone) {
+    e.preventDefault();
+    zone.classList.remove('over');
+    const cardId = e.dataTransfer ? e.dataTransfer.getData('text/plain') : (touchDragEl ? touchDragEl.dataset.partId : null);
+    if (!cardId || zone.classList.contains('filled')) return;
+
+    const card = document.getElementById('card-' + cardId);
+    checkMatch(cardId, zone.dataset.partId, card, zone);
+}
+
+function clearAllOver() {
+    document.querySelectorAll('.body-drop.over, .drop-zone.over').forEach(z => z.classList.remove('over'));
+}
+
+// ============================================================
+// TOUCH DRAG & DROP (Mobile)
+// ============================================================
+function handleTouchStart(e) {
+    const card = e.currentTarget;
+    if (card.classList.contains('placed')) return;
+    e.preventDefault();
+
+    const touch = e.touches[0];
+    const rect  = card.getBoundingClientRect();
+    touchOffX = touch.clientX - rect.left;
+    touchOffY = touch.clientY - rect.top;
+    touchDragEl = card;
+
+    touchGhost = card.cloneNode(true);
+    touchGhost.className = card.className + ' drag-ghost';
+    touchGhost.style.width = rect.width + 'px';
+    touchGhost.style.left  = (touch.clientX - touchOffX) + 'px';
+    touchGhost.style.top   = (touch.clientY - touchOffY) + 'px';
+    document.body.appendChild(touchGhost);
+
+    card.style.opacity = '0.3';
+
+    if (userNivel === 1) {
+        const part = PARTS.find(p => p.id === card.dataset.partId);
+        if (part) setMascot(part.mascot_drag);
+    }
+}
+
+function handleTouchMove(e) {
+    if (!touchGhost) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    touchGhost.style.left = (touch.clientX - touchOffX) + 'px';
+    touchGhost.style.top  = (touch.clientY - touchOffY) + 'px';
+
+    clearAllOver();
+    const zone = getDropZoneAt(touch.clientX, touch.clientY);
+    if (zone && !zone.classList.contains('filled')) zone.classList.add('over');
+}
+
+function handleTouchEnd(e) {
+    if (!touchGhost || !touchDragEl) return;
+    const touch = e.changedTouches[0];
+    const zone  = getDropZoneAt(touch.clientX, touch.clientY);
+
+    if (zone && !zone.classList.contains('filled')) {
+        checkMatch(touchDragEl.dataset.partId, zone.dataset.partId, touchDragEl, zone);
+    } else {
+        touchDragEl.style.opacity = '1';
+    }
+
+    touchGhost.remove();
+    touchGhost = null;
+    touchDragEl = null;
+    clearAllOver();
+}
+
+function getDropZoneAt(x, y) {
+    // Levels 1 and 3 use body-drop (on silhouette), level 2 uses drop-zone (grid)
+    const selector = (userNivel === 1 || userNivel === 3) ? '.body-drop' : '.drop-zone';
+    const zones = document.querySelectorAll(selector);
+    for (const z of zones) {
+        const r = z.getBoundingClientRect();
+        // Generous hit area (+15px tolerance)
+        if (x >= r.left - 15 && x <= r.right + 15 && y >= r.top - 15 && y <= r.bottom + 15) return z;
+    }
+    return null;
+}
+
+// ============================================================
+// CHECK MATCH
+// ============================================================
+function checkMatch(cardId, zoneId, cardEl, zoneEl) {
+    if (cardId === zoneId) {
+        // CORRECT
+        acertos++;
+        placedCount++;
+        cardEl.classList.add('placed');
+        cardEl.style.opacity = '';
+        zoneEl.classList.remove('body-drop--pulse', 'drop-zone--pulse');
+        zoneEl.classList.add('filled');
+
+        const part = PARTS.find(p => p.id === cardId);
+
+        if (userNivel === 1 || userNivel === 3) {
+            // Body-drop zones: show confirmed name (level 1 PT, level 3 EN — both over silhouette)
+            zoneEl.innerHTML = `<span class="drop-zone__placed-label">${part.label_en}</span>`;
+        } else {
+            zoneEl.innerHTML = `<span class="drop-zone__placed">${part.label_en}</span>`;
+        }
+
+        // Audio: pronounce in EN
+        speak(part.label_en);
+        setMascot('Muito bem! <i class="fi fi-br-star" style="color:#f59e0b;"></i>');
+
+        updateProgress();
+
+        if (placedCount >= PARTS.length) {
+            setTimeout(completeActivity, 800);
+        }
+    } else {
+        // WRONG
+        erros++;
+        cardEl.style.opacity = '1';
+        zoneEl.classList.add('wrong');
+        setTimeout(() => zoneEl.classList.remove('wrong'), 500);
+
+        setMascot('Tente outro lugar! <i class="fi fi-br-refresh" style="font-size:0.8rem;"></i>');
+        updateTentativas();
+
+        if (erros >= maxErros && maxErros < 999) {
+            setTimeout(autoComplete, 600);
+        }
+    }
+}
+
+// ============================================================
+// AUTO-COMPLETE (when attempts exhausted)
+// ============================================================
+function autoComplete() {
+    setMascot('Veja as respostas corretas!');
+
+    PARTS.forEach(part => {
+        const card = document.getElementById('card-' + part.id);
+        // Levels 1 and 3 use body-drop, level 2 uses drop-zone
+        const selector = (userNivel === 1 || userNivel === 3)
+            ? `.body-drop[data-part-id="${part.id}"]`
+            : `.drop-zone[data-part-id="${part.id}"]`;
+        const zone = document.querySelector(selector);
+        if (card && zone && !zone.classList.contains('filled')) {
+            card.classList.add('placed');
+            zone.classList.remove('body-drop--pulse', 'drop-zone--pulse');
+            zone.classList.add('filled');
+            zone.style.borderColor = 'rgba(239,68,68,0.4)';
+            zone.style.background  = 'rgba(239,68,68,0.06)';
+            if (userNivel === 1 || userNivel === 3) {
+                zone.innerHTML = `<span class="drop-zone__placed-label" style="color:#b91c1c;">${part.label_pt}</span>`;
+            } else {
+                zone.innerHTML = `<span class="drop-zone__placed" style="color:#b91c1c;">${part.label_en}</span>`;
+            }
+            placedCount++;
+        }
+    });
+
+    setTimeout(completeActivity, 1200);
+}
+
+// ============================================================
+// PROGRESS & TENTATIVAS
+// ============================================================
+function updateProgress() {
+    const total = PARTS.length;
+    document.getElementById('progressFill').style.width = `${(placedCount / total) * 100}%`;
+    document.getElementById('progressText').textContent = `${placedCount}/${total}`;
+}
+
+function updateTentativas() {
+    if (maxErros >= 999) return;
+    const restantes = Math.max(0, maxErros - erros);
+    const el = document.getElementById('tentativasInfo');
+    let cls = 'tentativas-badge--ok';
+    if (restantes <= 1) cls = 'tentativas-badge--limit';
+    else if (restantes <= Math.ceil(maxErros / 2)) cls = 'tentativas-badge--warn';
+    el.innerHTML = `<span class="tentativas-badge ${cls}">
+        <i class="fi fi-br-heart"></i> ${restantes}
+    </span>`;
+}
+
+// ============================================================
+// COMPLETE
+// ============================================================
+function completeActivity() {
+    const total   = PARTS.length;
+    const xpGanho = Math.round(50 * (acertos / total));
+
+    document.getElementById('doneXP').textContent     = `+${xpGanho}`;
+    document.getElementById('doneAcertos').textContent = `${acertos}/${total}`;
+    document.getElementById('doneMsg').textContent     = `Você acertou ${acertos} de ${total} partes!`;
+
+    ROAR.addXP(xpGanho);
+    ROAR.saveProgress('corpo-humano', {
+        etapaAtual: 3,
+        acertosEtapa2: acertos,
+        errosEtapa2: erros,
+        xpGanhoEtapa2: xpGanho
+    });
+
+    document.getElementById('doneOverlay').classList.add('open');
+    document.getElementById('nextBtn').style.display = 'inline-flex';
+    setMascot('Incrível! Vamos para a próxima! <i class="fi fi-br-arrow-right"></i>');
+}
+
+// ============================================================
+// AUDIO
+// ============================================================
+function speak(word) {
+    if ('speechSynthesis' in window) {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(word);
+        u.lang = 'en-US';
+        u.rate = 0.7;
+        u.pitch = 1.05;
+        speechSynthesis.speak(u);
+    }
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function setMascot(msg) { document.getElementById('mascotMsg').innerHTML = msg; }
+
+function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+function goNext() { window.location.href = 'associacao.html'; }
+
+// ============================================================
+// START
+// ============================================================
+init();
+</script>
+</body>
+</html>

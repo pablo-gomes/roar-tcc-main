@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ROAR — Corpo Humano (Associação)</title>
+    <meta name="description" content="Atividade adaptativa: Quiz de associação do corpo humano.">
+    <link rel="stylesheet" href="../../public/css/global.css">
+    <link rel="stylesheet" href="../../public/css/game.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/4.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <style>
+        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+
+        .quiz-main {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: var(--space-sm); min-height: 0;
+            padding: var(--space-xs) var(--space-lg);
+            overflow: hidden;
+        }
+
+        /* Nível 1: word + 2 image choices */
+        .n1-quiz {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: var(--space-md); max-width: 540px; width: 100%;
+        }
+        .n1-quiz .choice-grid {
+            display: flex; gap: var(--space-xl);
+            justify-content: center; align-items: center;
+            flex-wrap: wrap;
+        }
+        .n1-quiz .choice-card {
+            width: 150px; min-height: 150px;
+            padding: var(--space-md);
+        }
+        .n1-quiz .choice-card img {
+            width: 88px; height: 88px;
+            object-fit: contain;
+        }
+
+        /* Nível 2: image + 3 word buttons */
+        .n2-quiz {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: var(--space-xs);
+            max-width: 360px; width: 100%;
+        }
+        .n2-quiz__img {
+            width: 80px; height: 80px;
+            object-fit: contain; border-radius: var(--r-lg);
+            filter: drop-shadow(0 4px 12px rgba(0,0,0,0.06));
+        }
+        .n2-quiz .target-card {
+            padding: 6px var(--space-md);
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .n2-quiz .word-choices {
+            display: flex; flex-direction: column;
+            gap: 8px; width: 100%;
+        }
+        .n2-quiz .word-btn {
+            min-height: 44px; padding: 8px var(--space-lg);
+            justify-content: center; text-align: center;
+            font-size: 1.05rem; font-weight: 700;
+        }
+
+        /* Nível 3: word + 4 image choices (grid 2x2) — compact to fit screen */
+        .n3-quiz {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 6px;
+            max-width: 360px; width: 100%;
+            min-height: 0;
+        }
+        .n3-quiz .target-card {
+            padding: 6px var(--space-lg);
+            width: 100%; box-sizing: border-box;
+        }
+        .n3-quiz .target-card__word {
+            font-size: 1.7rem;
+        }
+        .n3-quiz .target-card__sub {
+            font-size: 0.75rem;
+        }
+        .n3-quiz .feedback-area {
+            min-height: 28px;
+        }
+        .n3-grid {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .n3-grid .choice-card {
+            width: 110px; height: 110px; min-height: unset;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        .n3-grid .choice-card img {
+            width: 60px; height: 60px;
+            object-fit: contain;
+        }
+
+        @media (max-width: 768px) {
+            .quiz-main { padding: var(--space-xs) var(--space-sm); }
+            .n1-quiz .choice-card { width: 130px; min-height: 130px; }
+            .n1-quiz .choice-card img { width: 70px; height: 70px; }
+            .n1-quiz .choice-grid { gap: var(--space-md); }
+            .n2-quiz__img { width: 72px; height: 72px; }
+            .n3-grid .choice-card { width: 96px; height: 96px; }
+            .n3-grid .choice-card img { width: 50px; height: 50px; }
+            .n3-quiz .target-card__word { font-size: 1.4rem; }
+        }
+
+        /* Extra compact for short screens (e.g. 600px height) */
+        @media (max-height: 620px) {
+            .n3-grid .choice-card { width: 90px; height: 90px; }
+            .n3-grid .choice-card img { width: 44px; height: 44px; }
+            .n3-quiz { gap: 4px; }
+            .n3-quiz .target-card { padding: 4px var(--space-md); }
+            .n3-quiz .target-card__word { font-size: 1.3rem; }
+        }
+    </style>
+
+</head>
+<body>
+
+<div class="game-page">
+
+    <!-- ==================== HEADER ==================== -->
+    <div class="activity-header">
+        <button class="activity-header__back" onclick="window.location.href='../home.html'" aria-label="Voltar">
+            <i class="fi fi-br-arrow-left"></i>
+        </button>
+        <div class="activity-header__info">
+            <div class="activity-header__title">Corpo Humano</div>
+            <div class="activity-header__subtitle">Etapa 3 — Associação</div>
+        </div>
+        <span class="nivel-tag" id="nivelTag">Nível 1</span>
+        <div class="progress-inline">
+            <div class="progress-inline__bar">
+                <div class="progress-inline__fill" id="progressFill" style="width:0%"></div>
+            </div>
+            <span class="progress-inline__text" id="progressText">0/5</span>
+        </div>
+    </div>
+
+    <!-- Timer (nível 3 only) -->
+    <div id="timerWrap" style="display:none; padding: 0 var(--space-xl); margin-top: var(--space-sm);">
+        <div class="timer-bar">
+            <div class="timer-bar__label">
+                <span>Tempo</span>
+                <span id="timerText">30s</span>
+            </div>
+            <div class="timer-bar__track">
+                <div class="timer-bar__fill" id="timerFill" style="width:100%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN (populated by JS) ==================== -->
+    <div id="mainArea" class="quiz-main"></div>
+
+    <!-- ==================== MASCOT BAR ==================== -->
+    <div class="mascot-bar">
+        <img src="../../public/assets/imagens/dinoatividade.png" alt="Mascote LEX" class="mascot-bar__img">
+        <div class="mascot-bar__bubble" id="mascotMsg">Mostre o que aprendeu!</div>
+        <button class="btn btn--primary" id="nextBtn" style="display:none;" onclick="nextQuestion()">
+            Próximo <i class="fi fi-br-arrow-right" style="margin-left:6px;"></i>
+        </button>
+    </div>
+
+    <!-- ==================== STEP DOTS ==================== -->
+    <div class="step-dots" id="stepDots"></div>
+
+</div>
+
+<!-- ==================== COMPLETION OVERLAY ==================== -->
+<div class="complete-overlay" id="doneOverlay">
+    <div class="complete-box">
+        <img src="../../public/assets/imagens/dinooriginal.png" alt="Parabéns!">
+        <div style="font-size:1.4rem; color:#f59e0b; display:flex; justify-content:center; gap:6px; margin-bottom:var(--space-sm);" id="starsDisplay"><i class="fi fi-br-star"></i><i class="fi fi-br-star"></i><i class="fi fi-br-star"></i></div>
+        <h2 style="font-size:1.4rem; font-weight:800; margin-bottom:6px;">Módulo Completo! <i class="fi fi-br-trophy" style="color:#f59e0b; font-size:1.1rem; vertical-align:middle;"></i></h2>
+        <p style="color:var(--c-text-soft); font-size:0.85rem;" id="doneMsg">
+            Você completou o módulo Corpo Humano!
+        </p>
+        <div class="complete-stats">
+            <div class="complete-stat">
+                <div class="complete-stat__val" id="doneXP">+50</div>
+                <div class="complete-stat__lbl">XP Total</div>
+            </div>
+            <div class="complete-stat">
+                <div class="complete-stat__val" id="doneAcertos">5/5</div>
+                <div class="complete-stat__lbl">Acertos</div>
+            </div>
+        </div>
+        <div class="complete-actions">
+            <button class="btn btn--secondary" onclick="window.location.reload()">
+                <i class="fi fi-br-rotate-right" style="margin-right:4px;"></i> Repetir
+            </button>
+            <button class="btn btn--primary" onclick="window.location.href='../home.html'">
+                <i class="fi fi-br-home" style="margin-right:4px;"></i> Início
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SCRIPTS ==================== -->
+<script src="../../public/js/roar-storage.js"></script>
+<script>
+// ============================================================
+// CONFIG & STATE
+// ============================================================
+const roarData  = ROAR.init();
+const userNivel = roarData.nivel || 1;
+const IMG_BASE  = '../../public/assets/imagens/modulos/corpo_humano/';
+
+const PARTS = [
+    { id: 'head',  label_en: 'HEAD',  label_pt: 'Cabeça',  img_real: 'corpo_humano_real/Cabeça.png',  img_vetor: 'corpo_humano_vetor/Cabeça.png' },
+    { id: 'arm',   label_en: 'ARM',   label_pt: 'Braço',   img_real: 'corpo_humano_real/Braço.png',   img_vetor: 'corpo_humano_vetor/Braço.png' },
+    { id: 'belly', label_en: 'BELLY', label_pt: 'Barriga', img_real: 'corpo_humano_real/Barriga.png', img_vetor: 'corpo_humano_vetor/Barriga.png' },
+    { id: 'leg',   label_en: 'LEG',   label_pt: 'Perna',   img_real: 'corpo_humano_real/Perna.png',   img_vetor: 'corpo_humano_vetor/Perna.png' },
+    { id: 'foot',  label_en: 'FOOT',  label_pt: 'Pé',      img_real: 'corpo_humano_real/Pé.png',      img_vetor: 'corpo_humano_vetor/Pé.png' },
+];
+
+let questions   = [];
+let currentQ    = 0;
+let acertos     = 0;
+let erros       = 0;
+let answered    = false;
+let timerInterval = null;
+let timeLeft      = 0;
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+    const nivelTag = document.getElementById('nivelTag');
+    const labels = { 1: 'Nível 1 — Visual Puro', 2: 'Nível 2 — Aprendiz Guiado', 3: 'Nível 3 — Autonomia' };
+    const classes = { 1: 'nivel-tag--1', 2: 'nivel-tag--2', 3: 'nivel-tag--3' };
+    nivelTag.textContent = labels[userNivel];
+    nivelTag.className = 'nivel-tag ' + classes[userNivel];
+
+    generateQuestions();
+    renderStepDots();
+
+    if (userNivel === 3) {
+        document.getElementById('timerWrap').style.display = 'block';
+    }
+
+    showQuestion();
+}
+
+// ============================================================
+// GENERATE QUESTIONS
+// ============================================================
+function generateQuestions() {
+    const shuffled = shuffleArray([...PARTS]);
+
+    shuffled.forEach(targetPart => {
+        if (userNivel === 1) {
+            // Level 1: Audio says EN word → choose between 2 real photos
+            const wrongPart = shuffleArray(PARTS.filter(p => p.id !== targetPart.id))[0];
+            const options = shuffleArray([
+                { ...targetPart, correct: true },
+                { ...wrongPart, correct: false }
+            ]);
+            questions.push({ type: 'n1', target: targetPart, options });
+
+        } else if (userNivel === 2) {
+            // Level 2: Show vector image → choose from 3 word buttons
+            const wrongParts = shuffleArray(PARTS.filter(p => p.id !== targetPart.id)).slice(0, 2);
+            const options = shuffleArray([
+                { ...targetPart, correct: true },
+                ...wrongParts.map(p => ({ ...p, correct: false }))
+            ]);
+            questions.push({ type: 'n2', target: targetPart, options });
+
+        } else {
+            // Level 3: Show EN word → choose from 4 vector images
+            const wrongParts = shuffleArray(PARTS.filter(p => p.id !== targetPart.id)).slice(0, 3);
+            const options = shuffleArray([
+                { ...targetPart, correct: true },
+                ...wrongParts.map(p => ({ ...p, correct: false }))
+            ]);
+            questions.push({ type: 'n3', target: targetPart, options });
+        }
+    });
+}
+
+// ============================================================
+// STEP DOTS
+// ============================================================
+function renderStepDots() {
+    const container = document.getElementById('stepDots');
+    container.innerHTML = '';
+    questions.forEach((_, i) => {
+        const dot = document.createElement('div');
+        dot.className = 'step-dot' + (i === 0 ? ' current' : '');
+        dot.id = `dot-${i}`;
+        container.appendChild(dot);
+    });
+}
+
+function updateDots() {
+    questions.forEach((_, i) => {
+        const dot = document.getElementById(`dot-${i}`);
+        if (!dot) return;
+        dot.classList.remove('current', 'done');
+        if (i < currentQ) dot.classList.add('done');
+        else if (i === currentQ) dot.classList.add('current');
+    });
+}
+
+function updateProgress() {
+    const total = questions.length;
+    const done  = Math.min(currentQ + (answered ? 1 : 0), total);
+    document.getElementById('progressFill').style.width = `${(done / total) * 100}%`;
+    document.getElementById('progressText').textContent = `${done}/${total}`;
+    updateDots();
+}
+
+// ============================================================
+// SHOW QUESTION
+// ============================================================
+function showQuestion() {
+    if (currentQ >= questions.length) { completeActivity(); return; }
+
+    answered = false;
+    document.getElementById('nextBtn').style.display = 'none';
+    const q    = questions[currentQ];
+    const main = document.getElementById('mainArea');
+
+    if (q.type === 'n1')      renderN1(q, main);
+    else if (q.type === 'n2') renderN2(q, main);
+    else                      renderN3(q, main);
+
+    updateProgress();
+}
+
+// ============================================================
+// LEVEL 1: Audio says word → pick correct real photo
+// ============================================================
+function renderN1(q, area) {
+    area.innerHTML = `
+        <div class="n1-quiz">
+            <div class="target-card">
+                <div class="target-card__sub">Onde está:</div>
+                <div class="target-card__word">${q.target.label_en}</div>
+            </div>
+            <div class="feedback-area" id="fbArea"></div>
+            <div id="hintBox"></div>
+            <div class="choice-grid" id="choices"></div>
+        </div>
+    `;
+
+    // Auto audio
+    setTimeout(() => speak(q.target.label_en), 300);
+
+    // Mascot
+    setMascot(`Onde está ${q.target.label_en}? <i class="fi fi-br-volume" style="font-size:0.85rem;"></i>`);
+
+    // Render 2 image choices
+    const container = document.getElementById('choices');
+    q.options.forEach(opt => {
+        const card = document.createElement('div');
+        card.className = 'choice-card';
+        card.dataset.id = opt.id;
+        card.innerHTML = `
+            <img src="${IMG_BASE}${opt.img_real}" alt="${opt.label_pt}">
+            <span class="choice-card__label">${opt.label_pt}</span>
+        `;
+        card.addEventListener('click', () => handleChoice(opt, q, card));
+        container.appendChild(card);
+    });
+}
+
+// ============================================================
+// LEVEL 2: Show vector image → pick correct word
+// ============================================================
+function renderN2(q, area) {
+    area.innerHTML = `
+        <div class="n2-quiz">
+            <img class="n2-quiz__img" src="${IMG_BASE}${q.target.img_vetor}" alt="${q.target.label_pt}">
+            <div class="target-card" style="padding: var(--space-md);">
+                <div class="target-card__sub">Qual é o nome em inglês?</div>
+            </div>
+            <div class="feedback-area" id="fbArea"></div>
+            <div class="word-choices" id="choices"></div>
+        </div>
+    `;
+
+    setMascot('Qual é o nome em inglês? <i class="fi fi-br-interrogation" style="font-size:0.85rem;"></i>');
+
+    const container = document.getElementById('choices');
+    q.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'word-btn';
+        btn.dataset.id = opt.id;
+        btn.textContent = opt.label_en;
+        btn.addEventListener('click', () => handleChoice(opt, q, btn));
+        container.appendChild(btn);
+    });
+}
+
+// ============================================================
+// LEVEL 3: Show EN word → pick correct vector image (2x2 grid)
+// ============================================================
+function renderN3(q, area) {
+    area.innerHTML = `
+        <div class="n3-quiz">
+            <div class="target-card">
+                <div class="target-card__sub">Escolha a imagem correta:</div>
+                <div class="target-card__word">${q.target.label_en}</div>
+            </div>
+            <div class="feedback-area" id="fbArea"></div>
+            <div class="n3-grid" id="choices"></div>
+        </div>
+    `;
+
+    setMascot('Escolha a imagem correta! <i class="fi fi-br-search" style="font-size:0.85rem;"></i>');
+    startTimer();
+
+    const container = document.getElementById('choices');
+    q.options.forEach(opt => {
+        const card = document.createElement('div');
+        card.className = 'choice-card';
+        card.dataset.id = opt.id;
+        card.innerHTML = `<img src="${IMG_BASE}${opt.img_vetor}" alt="?">`;
+        card.addEventListener('click', () => handleChoice(opt, q, card));
+        container.appendChild(card);
+    });
+}
+
+// ============================================================
+// HANDLE CHOICE (all levels)
+// ============================================================
+function handleChoice(opt, q, el) {
+    if (answered) return;
+    stopTimer();
+
+    if (opt.correct) {
+        answered = true;
+        acertos++;
+        el.classList.add('correct');
+
+        document.getElementById('fbArea').innerHTML = '<div class="fb-icon fb-icon--ok"><i class="fi fi-br-check"></i></div>';
+
+        // Disable others
+        document.querySelectorAll('.choice-card, .word-btn').forEach(c => {
+            if (c !== el) c.classList.add('disabled');
+            c.style.pointerEvents = 'none';
+        });
+
+        // Audio on correct (levels 1 & 2)
+        if (userNivel <= 2) speak(q.target.label_en);
+
+        setMascot('Muito bem! <i class="fi fi-br-star" style="color:#f59e0b;"></i>');
+        document.getElementById('nextBtn').style.display = 'inline-flex';
+        updateProgress();
+
+    } else {
+        erros++;
+        el.classList.add('wrong');
+        document.getElementById('fbArea').innerHTML = '<div class="fb-icon fb-icon--fail"><i class="fi fi-br-cross"></i></div>';
+
+        // Level 1: show hint
+        if (userNivel === 1) {
+            const hintBox = document.getElementById('hintBox');
+            if (hintBox) {
+                hintBox.innerHTML = `<div class="hint-box"><i class="fi fi-br-bulb" style="margin-right:4px;"></i> É "${q.target.label_pt}"!</div>`;
+            }
+        }
+
+        setMascot('Tente de novo! <i class="fi fi-br-refresh" style="font-size:0.8rem;"></i>');
+
+        // Re-enable after a moment (let them try again on level 1)
+        if (userNivel === 1) {
+            setTimeout(() => {
+                el.classList.remove('wrong');
+                document.getElementById('fbArea').innerHTML = '';
+            }, 800);
+        } else {
+            // Levels 2/3: show correct and advance
+            answered = true;
+            setTimeout(() => {
+                document.querySelectorAll('.choice-card, .word-btn').forEach(c => {
+                    if (c.dataset.id === q.target.id) c.classList.add('correct');
+                    else if (!c.classList.contains('wrong')) c.classList.add('disabled');
+                    c.style.pointerEvents = 'none';
+                });
+                document.getElementById('nextBtn').style.display = 'inline-flex';
+            }, 600);
+        }
+    }
+}
+
+// ============================================================
+// TIMER (Level 3 only)
+// ============================================================
+function startTimer() {
+    if (userNivel !== 3) return;
+    timeLeft = 30;
+    updateTimerDisplay();
+
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+        if (timeLeft <= 0) {
+            stopTimer();
+            handleTimeUp();
+        }
+    }, 1000);
+}
+
+function stopTimer() {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function updateTimerDisplay() {
+    const pct = (timeLeft / 30) * 100;
+    document.getElementById('timerText').textContent = timeLeft + 's';
+    const fill = document.getElementById('timerFill');
+    fill.style.width = pct + '%';
+    fill.classList.remove('timer-bar__fill--warn', 'timer-bar__fill--danger');
+    if (pct <= 20)      fill.classList.add('timer-bar__fill--danger');
+    else if (pct <= 50) fill.classList.add('timer-bar__fill--warn');
+}
+
+function handleTimeUp() {
+    if (answered) return;
+    answered = true;
+    erros++;
+
+    document.getElementById('fbArea').innerHTML = '<div class="fb-icon fb-icon--fail"><i class="fi fi-br-clock"></i></div>';
+
+    const q = questions[currentQ];
+    document.querySelectorAll('.choice-card').forEach(c => {
+        if (c.dataset.id === q.target.id) c.classList.add('correct');
+        else c.classList.add('disabled');
+        c.style.pointerEvents = 'none';
+    });
+
+    setMascot('O tempo acabou! <i class="fi fi-br-clock" style="font-size:0.85rem;"></i>');
+    document.getElementById('nextBtn').style.display = 'inline-flex';
+}
+
+// ============================================================
+// NEXT QUESTION
+// ============================================================
+function nextQuestion() {
+    stopTimer();
+    currentQ++;
+    showQuestion();
+}
+
+// ============================================================
+// COMPLETE
+// ============================================================
+function completeActivity() {
+    stopTimer();
+
+    const total   = questions.length;
+    const xpGanho = Math.round(50 * (acertos / total));
+
+    // Calculate total module XP
+    const data = ROAR.get();
+    const prev = data.progress && data.progress['corpo-humano'] || {};
+    const xpEtapa1 = prev.xpGanho || 0;
+    const xpEtapa2 = prev.xpGanhoEtapa2 || 0;
+    const xpModulo = xpEtapa1 + xpEtapa2 + xpGanho;
+
+    document.getElementById('doneXP').textContent     = `+${xpModulo}`;
+    document.getElementById('doneAcertos').textContent = `${acertos}/${total}`;
+    document.getElementById('doneMsg').textContent     = `Módulo Corpo Humano concluído!`;
+
+    // Stars
+    const pct = acertos / Math.max(total, 1);
+    const stars = pct >= 0.9 ? '<i class="fi fi-br-star"></i><i class="fi fi-br-star"></i><i class="fi fi-br-star"></i>' : pct >= 0.6 ? '<i class="fi fi-br-star"></i><i class="fi fi-br-star"></i>' : '<i class="fi fi-br-star"></i>';
+    document.getElementById('starsDisplay').innerHTML = stars;
+
+    ROAR.addXP(xpGanho);
+    ROAR.saveProgress('corpo-humano', {
+        etapaAtual: 'completo',
+        acertosEtapa3: acertos,
+        errosEtapa3: erros,
+        xpGanhoEtapa3: xpGanho,
+        xpTotalModulo: xpModulo
+    });
+
+    document.getElementById('doneOverlay').classList.add('open');
+    setMascot('Parabéns! Módulo completo! <i class="fi fi-br-trophy" style="color:#f59e0b;"></i>');
+}
+
+// ============================================================
+// AUDIO
+// ============================================================
+function speak(word) {
+    if ('speechSynthesis' in window) {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(word);
+        u.lang = 'en-US';
+        u.rate = 0.7;
+        u.pitch = 1.05;
+        speechSynthesis.speak(u);
+    }
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function setMascot(msg) { document.getElementById('mascotMsg').innerHTML = msg; }
+
+function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+// ============================================================
+// START
+// ============================================================
+init();
+</script>
+</body>
+</html>

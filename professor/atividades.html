@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROAR — Gerenciar Atividades</title>
+    <meta name="description" content="Gerencie e desbloqueie atividades para os alunos na plataforma ROAR.">
+    <link rel="stylesheet" href="../public/css/global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/4.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <style>
+        /* ── Sidebar professor ── */
+        .sidebar { background: #1e3a5f; border-right-color: rgba(255,255,255,0.10); }
+        .sidebar__logo { filter: brightness(10); }
+        .sidebar__toggle { color: rgba(255,255,255,0.6); }
+        .sidebar__toggle:hover { color: #fff; }
+        .sidebar__link { color: rgba(255,255,255,0.75); }
+        .sidebar__link:hover { background: rgba(255,255,255,0.10); color: #fff; }
+        .sidebar__link.active { background: rgba(133,199,242,0.30); color: #fff; font-weight: 600; }
+        .sidebar__link i { color: inherit; }
+
+        /* ── Filtros ── */
+        .filter-bar {
+            display: flex; align-items: center;
+            gap: var(--space-sm); flex-wrap: wrap;
+            margin-bottom: var(--space-xl);
+        }
+        .filter-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 7px 16px; border-radius: var(--r-full);
+            border: 1.5px solid var(--c-border);
+            background: var(--c-card);
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.83rem; font-weight: 600;
+            color: var(--c-text-soft); cursor: pointer;
+            transition: all var(--t-fast); white-space: nowrap;
+        }
+        .filter-chip:hover { border-color: rgba(133,199,242,0.6); color: var(--c-blue-dark); }
+        .filter-chip.active {
+            background: rgba(133,199,242,0.25);
+            border-color: rgba(133,199,242,0.7);
+            color: var(--c-blue-dark);
+        }
+        .search-wrap {
+            flex: 1; position: relative; min-width: 200px;
+        }
+        .search-wrap i {
+            position: absolute; left: 14px; top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.9rem; color: var(--c-text-soft); pointer-events: none;
+        }
+        .search-wrap input {
+            width: 100%; height: 42px;
+            padding: 0 16px 0 42px;
+            border: 1.5px solid var(--c-border);
+            border-radius: var(--r-full);
+            font-family: 'Poppins', sans-serif; font-size: 0.88rem;
+            color: var(--c-text); background: var(--c-card); outline: none;
+            transition: border-color var(--t-fast), box-shadow var(--t-fast);
+        }
+        .search-wrap input:focus {
+            border-color: rgba(133,199,242,0.8);
+            box-shadow: 0 0 0 3px rgba(133,199,242,0.15);
+        }
+        .search-wrap input::placeholder { color: var(--c-text-soft); }
+
+        /* ── Seção de categoria ── */
+        .cat-section { margin-bottom: var(--space-2xl); }
+        .cat-header {
+            display: flex; align-items: center;
+            gap: var(--space-md); margin-bottom: var(--space-md);
+            cursor: pointer; user-select: none;
+        }
+        .cat-icon {
+            width: 46px; height: 46px; border-radius: var(--r-md);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; flex-shrink: 0;
+        }
+        .cat-icon--blue { background: rgba(133,199,242,0.25); color: var(--c-blue-dark); }
+        .cat-icon--green { background: rgba(68,246,152,0.22); color: #1a7c49; }
+        .cat-icon--purple { background: rgba(168,85,247,0.18); color: #7c3aed; }
+        .cat-icon--orange { background: rgba(245,158,11,0.20); color: #b07000; }
+        .cat-header h2 { flex: 1; font-size: 1rem; font-weight: 700; color: var(--c-text); }
+        .cat-header .toggle-arrow { font-size: 0.9rem; color: var(--c-text-soft); transition: transform var(--t-fast); }
+        .cat-section.collapsed .toggle-arrow { transform: rotate(-90deg); }
+        .cat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: var(--space-md);
+            transition: all var(--t-med);
+        }
+        .cat-section.collapsed .cat-grid { display: none; }
+
+        /* ── Card de atividade (visão professor) ── */
+        .act-card {
+            background: var(--c-card);
+            border-radius: var(--r-lg);
+            border: 1.5px solid var(--c-border);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            display: flex; flex-direction: column;
+            transition: all var(--t-fast);
+        }
+        .act-card:hover { box-shadow: var(--shadow-md); border-color: rgba(133,199,242,0.45); }
+        .act-card__top {
+            display: flex; align-items: flex-start;
+            gap: var(--space-md); padding: var(--space-md);
+        }
+        .act-icon {
+            width: 50px; height: 50px; border-radius: var(--r-md);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem; flex-shrink: 0;
+        }
+        .act-icon--blue   { background: rgba(133,199,242,0.25); color: var(--c-blue-dark); }
+        .act-icon--green  { background: rgba(68,246,152,0.22);  color: #1a7c49; }
+        .act-icon--purple { background: rgba(168,85,247,0.18);  color: #7c3aed; }
+        .act-icon--orange { background: rgba(245,158,11,0.20);  color: #b07000; }
+        .act-card__info { flex: 1; min-width: 0; }
+        .act-card__name { font-size: 0.92rem; font-weight: 700; color: var(--c-text); margin-bottom: 2px; }
+        .act-card__meta-row { display: flex; gap: var(--space-sm); align-items: center; flex-wrap: wrap; margin-top: 4px; }
+
+        /* Barra de stats de turma */
+        .act-card__stats {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 1px; border-top: 1px solid var(--c-border);
+            background: var(--c-border);
+        }
+        .act-stat {
+            background: var(--c-card);
+            text-align: center; padding: 8px 4px;
+        }
+        .act-stat__val { font-size: 0.9rem; font-weight: 800; color: var(--c-blue-dark); }
+        .act-stat__lbl { font-size: 0.65rem; font-weight: 600; color: var(--c-text-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+
+        /* Botão de acesso ao modal de desbloqueio */
+        .act-card__footer {
+            padding: var(--space-sm) var(--space-md);
+            display: flex; align-items: center; justify-content: space-between;
+            border-top: 1px solid var(--c-border);
+        }
+        .unlock-count {
+            font-size: 0.78rem; color: var(--c-text-soft);
+            display: flex; align-items: center; gap: 4px;
+        }
+
+        /* ── Badges de dificuldade ── */
+        .diff-dot-wrap { display: flex; gap: 3px; align-items: center; }
+        .ddot { width: 7px; height: 7px; border-radius: 50%; background: var(--c-border); }
+        .ddot.on-easy   { background: #44F698; }
+        .ddot.on-medio  { background: #f59e0b; }
+        .ddot.on-dificil{ background: #ef4444; }
+
+        /* ── Modal de desbloqueio ── */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.55); backdrop-filter: blur(6px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; opacity: 0; pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: auto; }
+        .modal-box {
+            background: var(--c-card); border-radius: var(--r-xl);
+            padding: var(--space-xl); max-width: 680px; width: 94%;
+            max-height: 88vh; overflow-y: auto;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.25);
+            transform: translateY(20px); transition: transform 0.3s ease;
+        }
+        .modal-overlay.open .modal-box { transform: translateY(0); }
+        .modal-close {
+            background: none; border: none; cursor: pointer;
+            font-size: 1rem; color: var(--c-text-soft);
+            padding: 4px; border-radius: var(--r-sm);
+            transition: color var(--t-fast);
+        }
+        .modal-close:hover { color: var(--c-text); }
+
+        /* ── Tabela de alunos no modal ── */
+        .aluno-unlock-row {
+            display: flex; align-items: center;
+            gap: var(--space-md); padding: 10px var(--space-md);
+            border-radius: var(--r-md);
+            transition: background var(--t-fast);
+        }
+        .aluno-unlock-row:hover { background: rgba(133,199,242,0.07); }
+        .aluno-unlock-row + .aluno-unlock-row { border-top: 1px solid var(--c-border-subtle); }
+        .aluno-av {
+            width: 36px; height: 36px; border-radius: var(--r-full);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.85rem; font-weight: 700; color: #fff; flex-shrink: 0;
+        }
+        .aluno-info { flex: 1; }
+        .aluno-info__name { font-size: 0.85rem; font-weight: 700; color: var(--c-text); }
+        .aluno-info__meta { font-size: 0.73rem; color: var(--c-text-soft); }
+        .aluno-perf {
+            display: flex; gap: var(--space-md); align-items: center;
+            font-size: 0.78rem; font-weight: 700;
+        }
+        .perf-ac { color: #15803d; }
+        .perf-er { color: #b91c1c; }
+        .perf-xp { color: var(--c-blue-dark); }
+
+        /* Toggle switch */
+        .toggle-wrap { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .toggle-switch { position: relative; width: 44px; height: 24px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider {
+            position: absolute; cursor: pointer; inset: 0;
+            background: var(--c-border); border-radius: 24px;
+            transition: background var(--t-fast);
+        }
+        .toggle-slider::before {
+            content: ''; position: absolute;
+            width: 18px; height: 18px; left: 3px; bottom: 3px;
+            background: #fff; border-radius: 50%;
+            transition: transform var(--t-fast);
+        }
+        .toggle-switch input:checked + .toggle-slider { background: #44F698; }
+        .toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); }
+        .toggle-lbl { font-size: 0.72rem; font-weight: 700; color: var(--c-text-soft); min-width: 70px; text-align: right; }
+        .toggle-lbl.on { color: #1a7c49; }
+
+        /* Barra de progresso mini no modal */
+        .mini-prog { width: 70px; height: 5px; background: var(--c-border); border-radius: var(--r-full); overflow: hidden; }
+        .mini-prog-fill { height: 100%; border-radius: var(--r-full); background: var(--c-blue-mid); }
+
+        /* Cabeçalho do modal de atividade */
+        .modal-act-header {
+            display: flex; align-items: center;
+            gap: var(--space-md); margin-bottom: var(--space-xl);
+            padding-bottom: var(--space-md);
+            border-bottom: 1px solid var(--c-border);
+        }
+        .modal-act-stats {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: var(--space-sm); margin-bottom: var(--space-xl);
+        }
+        .mstat {
+            background: rgba(0,0,0,0.03); border-radius: var(--r-md);
+            padding: var(--space-md); text-align: center;
+        }
+        .mstat__val { font-size: 1.3rem; font-weight: 800; color: var(--c-blue-dark); }
+        .mstat__lbl { font-size: 0.68rem; font-weight: 600; color: var(--c-text-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+
+        /* Separador turmas */
+        .turma-sep {
+            font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.08em; color: var(--c-text-soft);
+            padding: var(--space-sm) 0 4px; margin-top: var(--space-sm);
+        }
+
+        /* Toast */
+        #toast-container { position:fixed;bottom:var(--space-xl);right:var(--space-xl);z-index:9999;display:flex;flex-direction:column;gap:var(--space-sm); }
+
+        @media (max-width: 600px) {
+            .modal-act-stats { grid-template-columns: repeat(2,1fr); }
+            .cat-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- SIDEBAR PROFESSOR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__logo-wrap">
+            <img src="../public/assets/imagens/logo.png" alt="Logo ROAR" class="sidebar__logo" onclick="window.location.href='home.html'">
+            <button class="sidebar__toggle" id="sidebarToggle" aria-label="Minimizar menu"><i class="fi fi-br-menu-burger"></i></button>
+        </div>
+        <nav class="sidebar__nav">
+            <a href="home.html"       class="sidebar__link"><i class="fi fi-br-home"></i><span>In&iacute;cio</span></a>
+            <a href="alunos.html"     class="sidebar__link"><i class="fi fi-br-users"></i><span>Alunos</span></a>
+            <a href="atividades.html" class="sidebar__link active"><i class="fi fi-br-puzzle-pieces"></i><span>Atividades</span></a>
+            <a href="relatorios.html" class="sidebar__link"><i class="fi fi-br-chart-simple"></i><span>Relat&oacute;rios</span></a>
+            <a href="perfil.html"     class="sidebar__link"><i class="fi fi-br-user"></i><span>Perfil</span></a>
+        </nav>
+        <div class="sidebar__footer">
+            <a href="login.html" class="sidebar__link"><i class="fi fi-br-exit"></i><span>Sair</span></a>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-content">
+        <header class="navbar">
+            <div style="display:flex;align-items:center;gap:var(--space-md)">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu"><i class="fi fi-br-menu-burger"></i></button>
+                <div class="navbar__page-title">
+                    <h1>Atividades <span style="color:var(--c-blue-dark)">da Turma</span></h1>
+                    <p>Veja as estat&iacute;sticas e desbloqueie atividades individualmente para cada aluno.</p>
+                </div>
+            </div>
+            <div class="navbar__right" style="display:flex;align-items:center;gap:var(--space-md);">
+                <button class="navbar__icon-btn" id="btnNotif" aria-label="Notifica&ccedil;&otilde;es" style="position:relative">
+                    <i class="fi fi-br-bell"></i>
+                    <span style="position:absolute;top:8px;right:8px;width:8px;height:8px;background:#ef4444;border-radius:50%"></span>
+                </button>
+                <div class="navbar__avatar" style="background:#1e3a5f;color:#fff" title="Perfil">A</div>
+            </div>
+        </header>
+
+        <div class="page-body fade-in">
+
+            <!-- Stats gerais -->
+            <div class="grid-4" style="margin-bottom:var(--space-xl)" id="statsBar"></div>
+
+            <!-- Busca + filtros -->
+            <div style="display:flex;gap:var(--space-md);flex-wrap:wrap;margin-bottom:var(--space-lg);">
+                <div class="search-wrap">
+                    <i class="fi fi-br-search"></i>
+                    <input type="text" id="searchInput" placeholder="Buscar atividade&hellip;" oninput="filtrar()">
+                </div>
+                <select class="filter-select" id="sortSel" onchange="filtrar()" style="padding:9px var(--space-md);border:1.5px solid var(--c-border);border-radius:var(--r-full);font-family:'Poppins',sans-serif;font-size:0.88rem;background:var(--c-card);color:var(--c-text);cursor:pointer;">
+                    <option value="default">Ordenar</option>
+                    <option value="xp">Maior XP</option>
+                    <option value="nome">A&ndash;Z</option>
+                    <option value="acertos">Mais Acertos</option>
+                </select>
+            </div>
+            <div class="filter-bar" id="filterBar">
+                <button class="filter-chip active" data-f="all"><i class="fi fi-br-apps"></i> Todas</button>
+                <button class="filter-chip" data-f="corpo"><i class="fi fi-br-portrait"></i> Corpo Humano</button>
+                <button class="filter-chip" data-f="vocabulario"><i class="fi fi-br-book-open-cover"></i> Vocabul&aacute;rio</button>
+                <button class="filter-chip" data-f="emocoes"><i class="fi fi-br-astonished-face"></i> Emo&ccedil;&otilde;es</button>
+                <button class="filter-chip" data-f="animais"><i class="fi fi-br-paw"></i> Animais</button>
+                <button class="filter-chip" data-f="facil"><i class="fi fi-br-star"></i> F&aacute;cil</button>
+                <button class="filter-chip" data-f="medio"><i class="fi fi-br-star"></i> M&eacute;dio</button>
+            </div>
+
+            <!-- Listagem por categoria -->
+            <div id="atividadesContainer"></div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal Atividade -->
+<div class="modal-overlay" id="modalAtiv">
+    <div class="modal-box">
+
+        <!-- Cabeçalho da atividade -->
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:var(--space-xl);">
+            <div class="modal-act-header" style="border:none;margin:0;padding:0;">
+                <div class="act-icon" id="mActIcon"></div>
+                <div>
+                    <div style="font-size:1.05rem;font-weight:800;color:var(--c-text)" id="mActNome"></div>
+                    <div style="font-size:0.8rem;color:var(--c-text-soft);margin-top:2px" id="mActMeta"></div>
+                </div>
+            </div>
+            <button class="modal-close" onclick="fecharModal()" aria-label="Fechar"><i class="fi fi-br-cross"></i></button>
+        </div>
+
+        <!-- Stats gerais da atividade -->
+        <div class="modal-act-stats" id="mActStats"></div>
+
+        <!-- Abas Turma A / B -->
+        <div style="display:flex;gap:var(--space-sm);background:rgba(0,0,0,0.04);padding:4px;border-radius:var(--r-md);width:fit-content;margin-bottom:var(--space-lg);">
+            <button class="tab-btn active" id="tabA" onclick="switchTab('A')">Turma A</button>
+            <button class="tab-btn"        id="tabB" onclick="switchTab('B')">Turma B</button>
+            <button class="tab-btn"        id="tabAll" onclick="switchTab('all')">Todos</button>
+        </div>
+
+        <!-- Lista de alunos -->
+        <div id="mAlunosList"></div>
+
+        <div style="margin-top:var(--space-xl);display:flex;gap:var(--space-md);justify-content:space-between;align-items:center;">
+            <button class="btn btn--secondary" id="btnDesbloquearTodos" onclick="desbloquearTodos()">
+                <i class="fi fi-br-unlock" style="margin-right:6px"></i>Desbloquear Todos
+            </button>
+            <button class="btn btn--primary" onclick="fecharModal()">Fechar</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+// ================================================================
+// DADOS DOS ALUNOS (mesmos de alunos.html)
+// ================================================================
+const AVATAR_COLORS = [
+    '#244D8C','#1a7c49','#7c3aed','#b07000',
+    '#1F6CE3','#0e7490','#be185d','#c2410c',
+];
+const NIVEL_LABELS = {
+    1: 'N\u00edvel 1 \u2014 Visual Puro',
+    2: 'N\u00edvel 2 \u2014 Aprendiz Guiado',
+    3: 'N\u00edvel 3 \u2014 Autonomia',
+};
+
+const studentsData = [
+    { id:1, name:'Leandro Matos',   turma:'A', nivel:1, xp:1240, avatarColor:AVATAR_COLORS[0] },
+    { id:2, name:'Ana Clara Souza', turma:'A', nivel:3, xp:1850, avatarColor:AVATAR_COLORS[1] },
+    { id:3, name:'Bruno Ferreira',  turma:'A', nivel:2, xp:1620, avatarColor:AVATAR_COLORS[2] },
+    { id:4, name:'Mariana Lima',    turma:'A', nivel:2, xp:980,  avatarColor:AVATAR_COLORS[3] },
+    { id:5, name:'Gabriel Santos',  turma:'B', nivel:1, xp:760,  avatarColor:AVATAR_COLORS[4] },
+    { id:6, name:'Isabela Costa',   turma:'B', nivel:3, xp:2100, avatarColor:AVATAR_COLORS[5] },
+    { id:7, name:'Rafael Mendes',   turma:'B', nivel:2, xp:1380, avatarColor:AVATAR_COLORS[6] },
+    { id:8, name:'Valentina Rocha', turma:'A', nivel:1, xp:540,  avatarColor:AVATAR_COLORS[7] },
+];
+
+// ================================================================
+// DADOS DAS ATIVIDADES (completas do site)
+// ================================================================
+const allCategories = [
+    {
+        id:'corpo', name:'Corpo Humano', icon:'fi fi-br-portrait', iconCls:'blue',
+        atividades: [
+            {
+                id:'a1', name:'Partes do Corpo \u2014 Arraste', tipo:'Arrastar e Soltar',
+                dif:'facil', xp:50, link:'../aluno/atividades/arraste.html',
+                icon:'fi fi-br-hand-holding-magic',
+                stats:{ mediaAcertos:72, mediaErros:28, mediaXP:840, completaram:6 },
+                alunosPerf:[
+                    {id:1, acertos:8, erros:2, xp:50,  prog:100},
+                    {id:2, acertos:10,erros:0, xp:50,  prog:100},
+                    {id:3, acertos:7, erros:3, xp:40,  prog:100},
+                    {id:4, acertos:9, erros:1, xp:50,  prog:100},
+                    {id:5, acertos:4, erros:6, xp:20,  prog:100},
+                    {id:6, acertos:10,erros:0, xp:50,  prog:100},
+                    {id:7, acertos:6, erros:4, xp:35,  prog:100},
+                    {id:8, acertos:3, erros:7, xp:15,  prog:100},
+                ]
+            },
+            {
+                id:'a2', name:'Identificar Membros', tipo:'Associa\u00e7\u00e3o',
+                dif:'medio', xp:70, link:'../aluno/atividades/associacao.html',
+                icon:'fi fi-br-link',
+                stats:{ mediaAcertos:65, mediaErros:35, mediaXP:920, completaram:5 },
+                alunosPerf:[
+                    {id:1, acertos:6, erros:4, xp:45,  prog:100},
+                    {id:2, acertos:9, erros:1, xp:65,  prog:100},
+                    {id:3, acertos:5, erros:5, xp:35,  prog:100},
+                    {id:4, acertos:8, erros:2, xp:60,  prog:100},
+                    {id:5, acertos:0, erros:0, xp:0,   prog:0},
+                    {id:6, acertos:9, erros:1, xp:68,  prog:100},
+                    {id:7, acertos:5, erros:5, xp:38,  prog:75},
+                    {id:8, acertos:0, erros:0, xp:0,   prog:0},
+                ]
+            },
+        ]
+    },
+    {
+        id:'vocabulario', name:'Cores', icon:'fi fi-br-palette', iconCls:'green',
+        atividades: [
+            {
+                id:'b1', name:'Aprender as Cores', tipo:'Associa\u00e7\u00e3o',
+                dif:'facil', xp:40, link:'../aluno/atividades/associacao.html',
+                icon:'fi fi-br-palette',
+                stats:{ mediaAcertos:80, mediaErros:20, mediaXP:720, completaram:7 },
+                alunosPerf:[
+                    {id:1, acertos:6, erros:4, xp:40,  prog:100},
+                    {id:2, acertos:9, erros:1, xp:40,  prog:100},
+                    {id:3, acertos:4, erros:6, xp:22,  prog:100},
+                    {id:4, acertos:7, erros:3, xp:38,  prog:100},
+                    {id:5, acertos:5, erros:5, xp:25,  prog:100},
+                    {id:6, acertos:10,erros:0, xp:40,  prog:100},
+                    {id:7, acertos:7, erros:3, xp:36,  prog:100},
+                    {id:8, acertos:2, erros:5, xp:10,  prog:60},
+                ]
+            },
+            {
+                id:'b2', name:'Misturar Cores', tipo:'M\u00faltipla Escolha',
+                dif:'medio', xp:60, link:'../aluno/atividades/input.html',
+                icon:'fi fi-br-brush',
+                stats:{ mediaAcertos:55, mediaErros:45, mediaXP:580, completaram:4 },
+                alunosPerf:[
+                    {id:1, acertos:5, erros:5, xp:30,  prog:100},
+                    {id:2, acertos:8, erros:2, xp:55,  prog:100},
+                    {id:3, acertos:3, erros:7, xp:18,  prog:60},
+                    {id:4, acertos:6, erros:4, xp:42,  prog:100},
+                    {id:5, acertos:0, erros:0, xp:0,   prog:0},
+                    {id:6, acertos:9, erros:1, xp:58,  prog:100},
+                    {id:7, acertos:4, erros:6, xp:24,  prog:40},
+                    {id:8, acertos:0, erros:0, xp:0,   prog:0},
+                ]
+            },
+        ]
+    },
+    {
+        id:'animais', name:'Animais da Fazenda', icon:'fi fi-br-paw', iconCls:'orange',
+        atividades: [
+            {
+                id:'c1', name:'Sons dos Animais', tipo:'Ouvir e Identificar',
+                dif:'facil', xp:45, link:'../aluno/atividades/input.html',
+                icon:'fi fi-br-music-alt',
+                stats:{ mediaAcertos:68, mediaErros:32, mediaXP:610, completaram:5 },
+                alunosPerf:[
+                    {id:1, acertos:7, erros:3, xp:40,  prog:100},
+                    {id:2, acertos:10,erros:0, xp:45,  prog:100},
+                    {id:3, acertos:2, erros:8, xp:10,  prog:50},
+                    {id:4, acertos:8, erros:2, xp:43,  prog:100},
+                    {id:5, acertos:0, erros:0, xp:0,   prog:0},
+                    {id:6, acertos:9, erros:1, xp:44,  prog:100},
+                    {id:7, acertos:5, erros:5, xp:28,  prog:100},
+                    {id:8, acertos:0, erros:0, xp:0,   prog:0},
+                ]
+            },
+            {
+                id:'c2', name:'Nomes dos Animais', tipo:'Arrastar e Soltar',
+                dif:'medio', xp:65, link:'../aluno/atividades/arraste.html',
+                icon:'fi fi-br-dog',
+                stats:{ mediaAcertos:58, mediaErros:42, mediaXP:740, completaram:4 },
+                alunosPerf:[
+                    {id:1, acertos:6, erros:4, xp:40,  prog:100},
+                    {id:2, acertos:9, erros:1, xp:62,  prog:100},
+                    {id:3, acertos:0, erros:0, xp:0,   prog:0},
+                    {id:4, acertos:7, erros:3, xp:50,  prog:100},
+                    {id:5, acertos:0, erros:0, xp:0,   prog:0},
+                    {id:6, acertos:10,erros:0, xp:65,  prog:100},
+                    {id:7, acertos:4, erros:6, xp:28,  prog:50},
+                    {id:8, acertos:0, erros:0, xp:0,   prog:0},
+                ]
+            },
+        ]
+    },
+    {
+        id:'emocoes', name:'Emo\u00e7\u00f5es', icon:'fi fi-br-astonished-face', iconCls:'purple',
+        atividades: [
+            {
+                id:'d1', name:'Express\u00f5es Faciais', tipo:'Identificar Imagens',
+                dif:'facil', xp:40, link:'../aluno/atividades/associacao.html',
+                icon:'fi fi-br-face-smile',
+                stats:{ mediaAcertos:63, mediaErros:37, mediaXP:560, completaram:6 },
+                alunosPerf:[
+                    {id:1, acertos:5, erros:3, xp:35,  prog:100},
+                    {id:2, acertos:8, erros:2, xp:40,  prog:100},
+                    {id:3, acertos:5, erros:5, xp:22,  prog:100},
+                    {id:4, acertos:6, erros:2, xp:38,  prog:100},
+                    {id:5, acertos:2, erros:8, xp:10,  prog:60},
+                    {id:6, acertos:9, erros:1, xp:40,  prog:100},
+                    {id:7, acertos:4, erros:6, xp:20,  prog:100},
+                    {id:8, acertos:0, erros:0, xp:0,   prog:0},
+                ]
+            },
+            {
+                id:'d2', name:'Como me sinto?', tipo:'M\u00faltipla Escolha',
+                dif:'facil', xp:35, link:'../aluno/atividades/input.html',
+                icon:'fi fi-br-comment-heart',
+                stats:{ mediaAcertos:55, mediaErros:45, mediaXP:420, completaram:4 },
+                alunosPerf:[
+                    {id:1, acertos:4, erros:4, xp:25,  prog:100},
+                    {id:2, acertos:7, erros:1, xp:35,  prog:100},
+                    {id:3, acertos:4, erros:6, xp:18,  prog:50},
+                    {id:4, acertos:5, erros:3, xp:28,  prog:100},
+                    {id:5, acertos:0, erros:0, xp:0,   prog:0},
+                    {id:6, acertos:8, erros:0, xp:35,  prog:100},
+                    {id:7, acertos:3, erros:5, xp:15,  prog:30},
+                    {id:8, acertos:0, erros:0, xp:0,   prog:0},
+                ]
+            },
+        ]
+    },
+    {
+        id:'vocabulario', name:'Frutas e Comida', icon:'fi fi-br-hamburger', iconCls:'green',
+        atividades: [
+            {
+                id:'e1', name:'Frutas e Vegetais', tipo:'Associa\u00e7\u00e3o',
+                dif:'facil', xp:40, link:'../aluno/atividades/associacao.html',
+                icon:'fi fi-br-apple-whole',
+                stats:{ mediaAcertos:48, mediaErros:52, mediaXP:310, completaram:3 },
+                alunosPerf:[
+                    {id:1, acertos:0, erros:0, xp:0,  prog:0},
+                    {id:2, acertos:8, erros:2, xp:40, prog:100},
+                    {id:3, acertos:0, erros:0, xp:0,  prog:0},
+                    {id:4, acertos:0, erros:0, xp:0,  prog:0},
+                    {id:5, acertos:0, erros:0, xp:0,  prog:0},
+                    {id:6, acertos:9, erros:1, xp:40, prog:100},
+                    {id:7, acertos:0, erros:0, xp:0,  prog:0},
+                    {id:8, acertos:0, erros:0, xp:0,  prog:0},
+                ]
+            },
+        ]
+    },
+    {
+        id:'vocabulario', name:'Fam\u00edlia', icon:'fi fi-br-users', iconCls:'blue',
+        atividades: [
+            {
+                id:'f1', name:'Membros da Fam\u00edlia', tipo:'M\u00faltipla Escolha',
+                dif:'facil', xp:40, link:'../aluno/atividades/input.html',
+                icon:'fi fi-br-home-heart',
+                stats:{ mediaAcertos:60, mediaErros:40, mediaXP:480, completaram:4 },
+                alunosPerf:[
+                    {id:1, acertos:5, erros:5, xp:28,  prog:100},
+                    {id:2, acertos:9, erros:1, xp:40,  prog:100},
+                    {id:3, acertos:4, erros:6, xp:20,  prog:40},
+                    {id:4, acertos:7, erros:3, xp:35,  prog:100},
+                    {id:5, acertos:0, erros:0, xp:0,   prog:0},
+                    {id:6, acertos:8, erros:2, xp:38,  prog:100},
+                    {id:7, acertos:0, erros:0, xp:0,   prog:0},
+                    {id:8, acertos:0, erros:0, xp:0,   prog:0},
+                ]
+            },
+        ]
+    },
+];
+
+// Estado de desbloqueios: { actId: Set(alunoIds) }
+const unlocks = {};
+allCategories.forEach(cat => cat.atividades.forEach(a => {
+    // começa com todos desbloqueados por padrão
+    unlocks[a.id] = new Set(studentsData.map(s => s.id));
+}));
+
+// ================================================================
+// ESTADO GLOBAL
+// ================================================================
+let activeFilter = 'all';
+let searchTerm   = '';
+let currentActId = null;
+let currentTab   = 'A';
+
+// ================================================================
+// RENDER: STATS BAR
+// ================================================================
+function renderStatsBar() {
+    const totalActs   = allCategories.reduce((s,c)=>s+c.atividades.length,0);
+    const totalAlunos = studentsData.length;
+    const mediaXP     = Math.round(studentsData.reduce((s,a)=>s+a.xp,0)/totalAlunos);
+    const mediaAcertos= Math.round(allCategories.reduce((s,c)=>s+c.atividades.reduce((ss,a)=>ss+a.stats.mediaAcertos,0),0)
+                        / totalActs);
+    const stats = [
+        {icon:'fi fi-br-puzzle-pieces', bg:'rgba(133,199,242,0.30)', color:'var(--c-blue-dark)', label:'Total Atividades', val:totalActs},
+        {icon:'fi fi-br-users',         bg:'rgba(68,246,152,0.25)',  color:'#1a7c49',            label:'Total Alunos',    val:totalAlunos},
+        {icon:'fi fi-br-check-circle',  bg:'rgba(245,158,11,0.20)', color:'#b07000',            label:'M\u00e9dia Acertos', val:mediaAcertos+'%'},
+        {icon:'fi fi-br-trophy',        bg:'rgba(168,85,247,0.15)', color:'#7c3aed',            label:'M\u00e9dia XP',   val:mediaXP.toLocaleString('pt-BR')},
+    ];
+    const c = document.getElementById('statsBar');
+    stats.forEach(s=>{
+        c.innerHTML += `<div class="stat-card">
+            <div class="stat-card__icon" style="background:${s.bg};color:${s.color}"><i class="${s.icon}"></i></div>
+            <div><div class="stat-card__label">${s.label}</div><div class="stat-card__value">${s.val}</div></div>
+        </div>`;
+    });
+}
+
+// ================================================================
+// RENDER: CARDS POR CATEGORIA
+// ================================================================
+function diffDots(dif) {
+    const n = dif==='facil'?1:dif==='medio'?2:3;
+    const cls = dif==='facil'?'on-easy':dif==='medio'?'on-medio':'on-dificil';
+    return [1,2,3].map(i=>`<span class="ddot${i<=n?' '+cls:''}"></span>`).join('');
+}
+
+function renderAll() {
+    const container = document.getElementById('atividadesContainer');
+    container.innerHTML = '';
+    const q = searchTerm.toLowerCase();
+
+    let anyFound = false;
+    allCategories.forEach(cat => {
+        let ativs = cat.atividades.filter(a => {
+            const matchF = activeFilter==='all'||cat.id===activeFilter||a.dif===activeFilter;
+            const matchS = !q || a.name.toLowerCase().includes(q) || a.tipo.toLowerCase().includes(q);
+            return matchF && matchS;
+        });
+        if(ativs.length===0) return;
+        anyFound = true;
+
+        // Ordenação
+        const ord = document.getElementById('sortSel').value;
+        if(ord==='xp')      ativs = ativs.slice().sort((a,b)=>b.xp-a.xp);
+        if(ord==='nome')    ativs = ativs.slice().sort((a,b)=>a.name.localeCompare(b.name,'pt'));
+        if(ord==='acertos') ativs = ativs.slice().sort((a,b)=>b.stats.mediaAcertos-a.stats.mediaAcertos);
+
+        const iconCls = `cat-icon--${cat.iconCls}`;
+        const section = document.createElement('section');
+        section.className = 'cat-section';
+        section.innerHTML = `
+            <div class="cat-header" onclick="toggleSection(this.parentElement)">
+                <div class="cat-icon ${iconCls}"><i class="${cat.icon}"></i></div>
+                <h2>${cat.name}</h2>
+                <span class="badge badge--blue">${ativs.length} atividade${ativs.length>1?'s':''}</span>
+                <i class="fi fi-br-angle-down toggle-arrow"></i>
+            </div>
+            <div class="cat-grid">
+                ${ativs.map(a => renderActCard(a, cat.iconCls)).join('')}
+            </div>
+        `;
+        container.appendChild(section);
+    });
+
+    if(!anyFound) {
+        container.innerHTML = `<div style="text-align:center;padding:var(--space-3xl);color:var(--c-text-soft);">
+            <i class="fi fi-br-search" style="font-size:2rem;display:block;margin-bottom:var(--space-md)"></i>
+            Nenhuma atividade encontrada.
+        </div>`;
+    }
+
+    // Botões de detalhe
+    document.querySelectorAll('.btn-ver-atividade').forEach(btn => {
+        btn.addEventListener('click', () => abrirModal(btn.dataset.actid));
+    });
+}
+
+function renderActCard(a, iconCls) {
+    const unlocked = unlocks[a.id].size;
+    const total    = studentsData.length;
+    const pctAc    = a.stats.mediaAcertos;
+    const barCls   = pctAc>=70?'progress-bar--green':pctAc>=40?'progress-bar--blue':'progress-bar--red';
+    const difLbl   = a.dif==='facil'?'F\u00e1cil':a.dif==='medio'?'M\u00e9dio':'Dif\u00edcil';
+
+    return `
+    <div class="act-card" id="actcard-${a.id}">
+        <div class="act-card__top">
+            <div class="act-icon act-icon--${iconCls}"><i class="${a.icon}"></i></div>
+            <div class="act-card__info">
+                <div class="act-card__name">${a.name}</div>
+                <div class="act-card__meta-row">
+                    <span class="badge badge--blue" style="font-size:0.68rem">${a.tipo}</span>
+                    <span style="display:flex;align-items:center;gap:3px;font-size:0.72rem;color:var(--c-text-soft);">
+                        <div class="diff-dot-wrap">${diffDots(a.dif)}</div>${difLbl}
+                    </span>
+                    <span style="font-size:0.72rem;color:#b07000;font-weight:700;display:flex;align-items:center;gap:3px">
+                        <i class="fi fi-br-star"></i>${a.xp} XP
+                    </span>
+                </div>
+                <div style="margin-top:8px;">
+                    <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--c-text-soft);margin-bottom:3px">
+                        <span>M\u00e9dia de acertos da turma</span><span style="font-weight:700">${pctAc}%</span>
+                    </div>
+                    <div class="progress-wrap" style="height:6px;">
+                        <div class="progress-bar ${barCls}" style="width:${pctAc}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="act-card__stats">
+            <div class="act-stat">
+                <div class="act-stat__val" style="color:#15803d">${a.stats.mediaAcertos}%</div>
+                <div class="act-stat__lbl">Acertos</div>
+            </div>
+            <div class="act-stat">
+                <div class="act-stat__val" style="color:#7c3aed">${a.stats.mediaXP.toLocaleString('pt-BR')}</div>
+                <div class="act-stat__lbl">XP total</div>
+            </div>
+            <div class="act-stat">
+                <div class="act-stat__val">${a.stats.completaram}/${total}</div>
+                <div class="act-stat__lbl">Completaram</div>
+            </div>
+        </div>
+        <div class="act-card__footer">
+            <span class="unlock-count">
+                <i class="fi fi-br-unlock" style="color:#1a7c49"></i>
+                ${unlocked}/${total} alunos com acesso
+            </span>
+            <button class="btn btn--primary btn--sm btn-ver-atividade" data-actid="${a.id}" id="btn-act-${a.id}">
+                <i class="fi fi-br-settings" style="margin-right:5px"></i>Gerenciar
+            </button>
+        </div>
+    </div>`;
+}
+
+// ================================================================
+// MODAL
+// ================================================================
+function abrirModal(actId) {
+    currentActId = actId;
+    currentTab   = 'A';
+
+    const act = allCategories.flatMap(c=>c.atividades).find(a=>a.id===actId);
+    const cat = allCategories.find(c=>c.atividades.some(a=>a.id===actId));
+
+    // cabeçalho
+    const iconEl = document.getElementById('mActIcon');
+    iconEl.className = `act-icon act-icon--${cat.iconCls}`;
+    iconEl.innerHTML = `<i class="${act.icon}"></i>`;
+    document.getElementById('mActNome').textContent = act.name;
+    document.getElementById('mActMeta').textContent = `${act.tipo} \u00b7 ${act.dif==='facil'?'F\u00e1cil':act.dif==='medio'?'M\u00e9dio':'Dif\u00edcil'} \u00b7 ${act.xp} XP`;
+
+    // stats do modal
+    const totalAc = act.alunosPerf.reduce((s,p)=>s+p.acertos,0);
+    const totalEr = act.alunosPerf.reduce((s,p)=>s+p.erros,0);
+    const totalXP = act.alunosPerf.reduce((s,p)=>s+p.xp,0);
+    const concl   = act.alunosPerf.filter(p=>p.prog===100).length;
+    document.getElementById('mActStats').innerHTML = `
+        <div class="mstat"><div class="mstat__val" style="color:#15803d">${totalAc}</div><div class="mstat__lbl">Acertos totais</div></div>
+        <div class="mstat"><div class="mstat__val" style="color:#b91c1c">${totalEr}</div><div class="mstat__lbl">Erros totais</div></div>
+        <div class="mstat"><div class="mstat__val" style="color:#7c3aed">${totalXP.toLocaleString('pt-BR')}</div><div class="mstat__lbl">XP distribu\u00eddo</div></div>
+        <div class="mstat"><div class="mstat__val">${concl}/${studentsData.length}</div><div class="mstat__lbl">Conclu\u00edram</div></div>
+    `;
+
+    // Tabs
+    ['A','B','all'].forEach(t=>{
+        document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active', t===currentTab||t==='A'&&currentTab==='A');
+    });
+
+    renderModalAlunos(act);
+    document.getElementById('modalAtiv').classList.add('open');
+}
+
+function switchTab(t) {
+    currentTab = t;
+    ['A','B','all'].forEach(id=>{
+        document.getElementById('tab'+(id==='all'?'All':id)).classList.remove('active');
+    });
+    document.getElementById('tab'+(t==='all'?'All':t)).classList.add('active');
+    const act = allCategories.flatMap(c=>c.atividades).find(a=>a.id===currentActId);
+    renderModalAlunos(act);
+}
+
+function renderModalAlunos(act) {
+    const lista = currentTab==='all'
+        ? studentsData
+        : studentsData.filter(s=>s.turma===currentTab);
+
+    const container = document.getElementById('mAlunosList');
+    container.innerHTML = '';
+
+    lista.forEach(s => {
+        const perf    = act.alunosPerf.find(p=>p.id===s.id) || {acertos:0,erros:0,xp:0,prog:0};
+        const isUnlocked = unlocks[act.id].has(s.id);
+        const progBarCls = perf.prog===100?'#44F698':perf.prog>0?'var(--c-blue-mid)':'var(--c-border)';
+        const tot  = perf.acertos+perf.erros;
+        const taxa = tot>0?Math.round((perf.acertos/tot)*100):0;
+
+        const row = document.createElement('div');
+        row.className = 'aluno-unlock-row';
+        row.innerHTML = `
+            <div class="aluno-av" style="background:${s.avatarColor}">${s.name[0]}</div>
+            <div class="aluno-info">
+                <div class="aluno-info__name">${s.name}</div>
+                <div class="aluno-info__meta">Turma ${s.turma} &middot; ${NIVEL_LABELS[s.nivel]}</div>
+                <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+                    <div class="mini-prog"><div class="mini-prog-fill" style="width:${perf.prog}%;background:${progBarCls}"></div></div>
+                    <span style="font-size:0.7rem;color:var(--c-text-soft)">${perf.prog}%</span>
+                </div>
+            </div>
+            <div class="aluno-perf">
+                <span class="perf-ac" title="Acertos"><i class="fi fi-br-check"></i> ${perf.acertos}</span>
+                <span class="perf-er" title="Erros"><i class="fi fi-br-cross-small"></i> ${perf.erros}</span>
+                <span class="perf-xp" title="XP"><i class="fi fi-br-star"></i> ${perf.xp}</span>
+                <span style="font-size:0.75rem;color:var(--c-text-soft)">${taxa}%</span>
+            </div>
+            <div class="toggle-wrap">
+                <span class="toggle-lbl${isUnlocked?' on':''}">
+                    ${isUnlocked?'Liberado':'Bloqueado'}
+                </span>
+                <label class="toggle-switch" title="${isUnlocked?'Bloquear':'Liberar'} para ${s.name}">
+                    <input type="checkbox" ${isUnlocked?'checked':''} onchange="toggleUnlock('${act.id}',${s.id},this)">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        `;
+        container.appendChild(row);
+    });
+}
+
+function toggleUnlock(actId, alunoId, chk) {
+    if(chk.checked) {
+        unlocks[actId].add(alunoId);
+    } else {
+        unlocks[actId].delete(alunoId);
+    }
+    const aluno = studentsData.find(s=>s.id===alunoId);
+    const lbl = chk.closest('.toggle-wrap').querySelector('.toggle-lbl');
+    lbl.textContent = chk.checked ? 'Liberado' : 'Bloqueado';
+    lbl.className = 'toggle-lbl'+(chk.checked?' on':'');
+    showToast(`${aluno.name}: atividade ${chk.checked?'liberada!':'bloqueada'}`, chk.checked?'success':'');
+    atualizarUnlockCount(actId);
+}
+
+function desbloquearTodos() {
+    const act = allCategories.flatMap(c=>c.atividades).find(a=>a.id===currentActId);
+    const lista = currentTab==='all'
+        ? studentsData
+        : studentsData.filter(s=>s.turma===currentTab);
+
+    lista.forEach(s=>unlocks[currentActId].add(s.id));
+    renderModalAlunos(act);
+    showToast('Todos os alunos t\u00eam acesso!', 'success');
+    atualizarUnlockCount(currentActId);
+}
+
+function atualizarUnlockCount(actId) {
+    const el = document.querySelector(`#actcard-${actId} .unlock-count`);
+    if(el) el.innerHTML = `<i class="fi fi-br-unlock" style="color:#1a7c49"></i> ${unlocks[actId].size}/${studentsData.length} alunos com acesso`;
+}
+
+function fecharModal() {
+    document.getElementById('modalAtiv').classList.remove('open');
+}
+
+document.getElementById('modalAtiv').addEventListener('click', function(e){ if(e.target===this) fecharModal(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') fecharModal(); });
+
+// ================================================================
+// FILTROS E BUSCA
+// ================================================================
+function filtrar() { renderAll(); }
+
+document.querySelectorAll('.filter-chip').forEach(chip=>{
+    chip.addEventListener('click',()=>{
+        document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+        chip.classList.add('active');
+        activeFilter = chip.dataset.f;
+        filtrar();
+    });
+});
+
+document.getElementById('searchInput').addEventListener('input', e=>{
+    searchTerm = e.target.value.trim();
+    filtrar();
+});
+
+function toggleSection(sec) { sec.classList.toggle('collapsed'); }
+
+// Tab buttons estilo
+document.querySelectorAll('.tab-btn').forEach(b=>{
+    b.style.cssText='padding:7px 18px;border-radius:var(--r-sm);border:none;background:transparent;font-family:\'Poppins\',sans-serif;font-size:0.85rem;font-weight:600;color:var(--c-text-soft);cursor:pointer;transition:all 0.15s';
+    b.addEventListener('mouseenter',()=>{ if(!b.classList.contains('active')) b.style.background='rgba(0,0,0,0.05)'; });
+    b.addEventListener('mouseleave',()=>{ if(!b.classList.contains('active')) b.style.background='transparent'; });
+});
+document.getElementById('modalAtiv').addEventListener('click',function(e){
+    document.querySelectorAll('.tab-btn').forEach(b=>{
+        b.style.background = b.classList.contains('active')
+            ? 'var(--c-card)'
+            : 'transparent';
+        b.style.color = b.classList.contains('active')
+            ? 'var(--c-blue-dark)'
+            : 'var(--c-text-soft)';
+        b.style.boxShadow = b.classList.contains('active')
+            ? 'var(--shadow-sm)'
+            : 'none';
+    });
+});
+
+// ================================================================
+// SIDEBAR
+// ================================================================
+const sidebar   = document.getElementById('sidebar');
+const toggle    = document.getElementById('sidebarToggle');
+const backdrop  = document.getElementById('sidebarBackdrop');
+const mobileBtn = document.getElementById('mobileMenuBtn');
+toggle.addEventListener('click',  ()=>sidebar.classList.toggle('sidebar--collapsed'));
+mobileBtn.addEventListener('click',()=>{ sidebar.classList.add('open'); backdrop.classList.add('open'); });
+backdrop.addEventListener('click', ()=>{ sidebar.classList.remove('open'); backdrop.classList.remove('open'); });
+document.getElementById('btnNotif').addEventListener('click',()=>showToast('3 novas notifica\u00e7\u00f5es','info'));
+
+// ================================================================
+// TOAST
+// ================================================================
+function showToast(msg, type='') {
+    const c = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    t.className = `toast${type?' toast--'+type:''}`;
+    t.innerHTML = `<i class="fi fi-br-bell"></i> ${msg}`;
+    c.appendChild(t);
+    setTimeout(()=>t.remove(), 3500);
+}
+
+// ================================================================
+// INIT
+// ================================================================
+renderStatsBar();
+renderAll();
+
+// Aplica estilos iniciais nas tabs após render
+setTimeout(()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>{
+        b.style.background = b.classList.contains('active')
+            ? 'var(--c-card)'
+            : 'transparent';
+        b.style.color = b.classList.contains('active')
+            ? 'var(--c-blue-dark)'
+            : 'var(--c-text-soft)';
+        b.style.boxShadow = b.classList.contains('active')
+            ? 'var(--shadow-sm)'
+            : 'none';
+    });
+},100);
+</script>
+</body>
+</html>

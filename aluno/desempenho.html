@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROAR — Desempenho</title>
+    <meta name="description" content="Acompanhe seu progresso e desempenho no ROAR.">
+    <link rel="stylesheet" href="../public/css/global.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/4.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <script src="../public/js/roar-theme.js"></script>
+    <style>
+        /* Abas */
+        .tabs {
+            display: flex;
+            gap: var(--space-sm);
+            margin-bottom: var(--space-xl);
+            background: rgba(0,0,0,0.04);
+            padding: 4px;
+            border-radius: var(--r-md);
+            width: fit-content;
+        }
+        .tab-btn {
+            padding: 8px 20px;
+            border-radius: var(--r-sm);
+            border: none;
+            background: transparent;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--c-text-soft);
+            cursor: pointer;
+            transition: all var(--t-fast);
+        }
+        .tab-btn.active {
+            background: var(--c-secondary);
+            color: var(--c-blue-dark);
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* Gráfico de barras CSS */
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            gap: var(--space-sm);
+            height: 160px;
+            padding-bottom: var(--space-md);
+            border-bottom: 2px solid var(--c-border);
+            position: relative;
+        }
+        .bar-chart__col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+        .bar-chart__bar {
+            width: 100%;
+            border-radius: 6px 6px 0 0;
+            background: rgba(133,199,242,0.5);
+            transition: height 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            min-height: 4px;
+            position: relative;
+        }
+        .bar-chart__bar.highlight { background: var(--c-blue-mid); }
+        .bar-chart__bar:hover { background: var(--c-blue-mid); }
+        .bar-chart__label {
+            font-size: 0.72rem;
+            color: var(--c-text-soft);
+            font-weight: 500;
+        }
+        .bar-chart__val {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--c-blue-dark);
+            white-space: nowrap;
+        }
+
+        /* Gráfico de pizza (donut) CSS */
+        .donut-wrap {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xl);
+        }
+        .donut {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            flex-shrink: 0;
+        }
+        .donut canvas { position: absolute; inset: 0; }
+        .donut__center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .donut__pct {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--c-blue-dark);
+            line-height: 1;
+        }
+        .donut__lbl {
+            font-size: 0.7rem;
+            color: var(--c-text-soft);
+            font-weight: 500;
+        }
+        .donut-legend { flex: 1; display: flex; flex-direction: column; gap: var(--space-sm); }
+        .legend-item { display: flex; align-items: center; gap: var(--space-sm); font-size: 0.82rem; }
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+        /* Cards de estatística grandes */
+        .big-stat {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: var(--space-lg);
+            border-radius: var(--r-lg);
+            border: 1.5px solid var(--c-border);
+            background: var(--c-secondary);
+            box-shadow: var(--shadow-sm);
+            text-align: center;
+        }
+        .big-stat__icon {
+            width: 52px; height: 52px;
+            border-radius: var(--r-md);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+            margin: 0 auto var(--space-sm);
+        }
+        .big-stat__value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--c-blue-dark);
+            line-height: 1;
+        }
+        .big-stat__label {
+            font-size: 0.8rem;
+            color: var(--c-text-soft);
+            font-weight: 500;
+        }
+
+        /* Ranking lista */
+        .ranking-card .rank-item { padding: var(--space-sm) 0; border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .ranking-card .rank-item:last-child { border-bottom: none; }
+
+        /* Medalhas grid */
+        .medals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            gap: var(--space-md);
+        }
+
+        /* Categorias Dominadas */
+        .category-progress-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            margin-bottom: var(--space-md);
+        }
+        .cat-progress-icon {
+            width: 36px; height: 36px;
+            border-radius: var(--r-sm);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .cat-progress-info { flex: 1; min-width: 0; }
+        .cat-progress-name { font-size: 0.88rem; font-weight: 600; color: var(--c-text); margin-bottom: 4px; }
+
+        @media (max-width: 768px) {
+            .stats-overview { grid-template-columns: repeat(2, 1fr); }
+            .charts-grid { grid-template-columns: 1fr; }
+            .donut-wrap { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__logo-wrap">
+            <img src="../public/assets/imagens/logo2.png" alt="Logo ROAR" class="sidebar__logo" onclick="window.location.href='home.html'">
+            <button class="sidebar__toggle" id="sidebarToggle" aria-label="Minimizar menu"><i class="fi fi-br-menu-burger"></i></button>
+        </div>
+        <nav class="sidebar__nav">
+            <a href="home.html"          class="sidebar__link"><i class="fi fi-br-home"></i><span>Início</span></a>
+            <a href="atividades.html"    class="sidebar__link"><i class="fi fi-br-puzzle-pieces"></i><span>Atividades</span></a>
+            <a href="desempenho.html"    class="sidebar__link active"><i class="fi fi-br-chart-simple"></i><span>Desempenho</span></a>
+            <a href="perfil.html"        class="sidebar__link"><i class="fi fi-br-user"></i><span>Perfil</span></a>
+            <a href="configuracoes.html" class="sidebar__link"><i class="fi fi-br-settings"></i><span>Configurações</span></a>
+        </nav>
+        <div class="sidebar__footer">
+            <a href="../aluno/login.html" class="sidebar__link"><i class="fi fi-br-exit"></i><span>Sair</span></a>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-content">
+        <header class="navbar">
+            <div style="display:flex;align-items:center;gap:var(--space-md)">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu"><i class="fi fi-br-menu-burger"></i></button>
+                <div class="navbar__page-title">
+                    <h1>Desempenho</h1>
+                    <p>Acompanhe sua evolução e conquistas.</p>
+                </div>
+            </div>
+            <div class="navbar__right">
+                <button class="navbar__icon-btn" data-tooltip="Calendário" aria-label="Calendário"><i class="fi fi-br-calendar"></i></button>
+                <div class="navbar__avatar" title="Perfil">L</div>
+            </div>
+        </header>
+
+        <div class="page-body fade-in">
+
+            <!-- Abas -->
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="visao">Visão Geral</button>
+                <button class="tab-btn" data-tab="semanal">Esta Semana</button>
+                <button class="tab-btn" data-tab="mensal">Este Mês</button>
+            </div>
+
+            <!-- Estatísticas Gerais -->
+            <div class="grid-4 stats-overview" style="margin-bottom:var(--space-xl)">
+                <div class="big-stat">
+                    <div class="big-stat__icon stat-card__icon--xp">
+                        <i class="fi fi-br-star"></i>
+                    </div>
+                    <div class="big-stat__value">1.240</div>
+                    <div class="big-stat__label">XP Total</div>
+                </div>
+
+                <div class="big-stat">
+                    <div class="big-stat__icon" style="background:rgba(68,246,152,0.25);color:#1a7c49">
+                        <i class="fi fi-br-check-circle"></i>
+                    </div>
+                    <div class="big-stat__value">12</div>
+                    <div class="big-stat__label">Atividades Concluídas</div>
+                </div>
+                <div class="big-stat">
+                    <div class="big-stat__icon stat-card__icon--streak">
+                        <i class="fi fi-br-flame"></i>
+                    </div>
+                    <div class="big-stat__value">7</div>
+                    <div class="big-stat__label">Dias Consecutivos</div>
+                </div>
+            </div>
+
+            <!-- Gráficos -->
+            <div class="grid-2 charts-grid" style="margin-bottom:var(--space-xl)">
+
+                <!-- Evolução Semanal -->
+                <div class="card">
+                    <div class="section-header mb-md">
+                        <h2>Evolução <span id="periodoLabel">Semanal</span></h2>
+                        <span class="badge badge--blue">XP por dia</span>
+                    </div>
+                    <div class="bar-chart" id="barChart">
+                        <!-- Populado via JS -->
+                    </div>
+                </div>
+
+                <!-- Taxa de Acertos / Donut -->
+                <div class="card">
+                    <div class="section-header mb-md">
+                        <h2>Taxa de Acertos</h2>
+                        <span class="badge badge--green">Geral</span>
+                    </div>
+                    <div class="donut-wrap">
+                        <div class="donut">
+                            <canvas id="donutCanvas" width="130" height="130"></canvas>
+                            <div class="donut__center">
+                                <span class="donut__pct">82%</span>
+                                <span class="donut__lbl">acertos</span>
+                            </div>
+                        </div>
+                        <div class="donut-legend">
+                            <div class="legend-item">
+                                <div class="legend-dot" style="background:#1F6CE3"></div>
+                                <span>Corretas: <strong>82%</strong></span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-dot" style="background:rgba(0,0,0,0.10)"></div>
+                                <span>Incorretas: <strong>18%</strong></span>
+                            </div>
+                            <div style="margin-top:var(--space-sm);padding-top:var(--space-sm);border-top:1px solid var(--c-border)">
+                                <div class="legend-item"><i class="fi fi-br-time-fast" style="color:var(--c-text-soft);font-size:0.9rem"></i> Tempo médio: <strong style="margin-left:4px">6 min</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Categorias -->
+            <div class="grid-2 charts-grid" style="margin-bottom:var(--space-xl)">
+
+                <!-- Categorias Dominadas -->
+                <div class="card">
+                    <div class="section-header mb-md">
+                        <h2>Categorias</h2>
+                    </div>
+                    <div id="catProgressList">
+                        <!-- Populado via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Medalhas -->
+            <div class="card">
+                <div class="section-header mb-md">
+                    <h2>Medalhas</h2>
+                    <a href="conquistas.html" class="btn btn--secondary btn--sm">Ver todas</a>
+                </div>
+                <div class="medals-grid" id="medalsGrid">
+                    <!-- Populado via JS -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// DADOS
+// ============================================================
+const weekData  = [40, 75, 55, 120, 90, 150, 80];
+const weekLabels= ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const monthData = [320, 280, 450, 510];
+const monthLbls = ['Sem 1','Sem 2','Sem 3','Sem 4'];
+
+const catData = [
+    { name: 'Corpo Humano', icon: 'fi fi-br-user',      color: '#85C7F2', prog: 70 },
+    { name: 'Cores',        icon: 'fi fi-br-palette',    color: '#44F698', prog: 100 },
+    { name: 'Animais',      icon: 'fi fi-br-cat',        color: '#85C7F2', prog: 50 },
+    { name: 'Emoções',      icon: 'fi fi-br-astonished-face', color: '#44F698', prog: 60 },
+    { name: 'Comida',       icon: 'fi fi-br-hamburger',      color: '#44F698', prog: 0 },
+];
+
+const rankData = [
+    { pos: 1, name: 'Ana Clara',  xp: 1850, me: false },
+    { pos: 2, name: 'Bruno',      xp: 1620, me: false },
+    { pos: 3, name: 'Leandro',    xp: 1240, me: true  },
+    { pos: 4, name: 'Mariana',    xp: 980,  me: false },
+    { pos: 5, name: 'Pedro',      xp: 760,  me: false },
+];
+
+const medals = [
+    { name: 'Primeira Aula',   icon: 'fi fi-br-star',      color: '#ffd700', bg: 'rgba(255,215,0,0.2)',  locked: false },
+    { name: '7 Dias Seguidos', icon: 'fi fi-br-flame',      color: '#f97316', bg: 'rgba(249,115,22,0.2)', locked: false },
+    { name: '100% Acertos',    icon: 'fi fi-br-check',      color: '#22c55e', bg: 'rgba(34,197,94,0.2)',  locked: false },
+    { name: '10 Atividades',   icon: 'fi fi-br-trophy',     color: '#a855f7', bg: 'rgba(168,85,247,0.2)', locked: false },
+    { name: '30 Dias',         icon: 'fi fi-br-calendar',   color: '#3b82f6', bg: 'rgba(59,130,246,0.2)', locked: true  },
+    { name: 'Perfeito!',       icon: 'fi fi-br-medal',      color: '#f59e0b', bg: 'rgba(245,158,11,0.2)', locked: true  },
+];
+
+// ============================================================
+// GRÁFICO DE BARRAS
+// ============================================================
+let currentData   = weekData;
+let currentLabels = weekLabels;
+let todayIdx      = 5; // Sábado
+
+function renderBarChart() {
+    const chart = document.getElementById('barChart');
+    chart.innerHTML = '';
+    const max = Math.max(...currentData);
+
+    currentData.forEach((val, i) => {
+        const col = document.createElement('div');
+        col.className = 'bar-chart__col';
+
+        const pct = max > 0 ? (val / max) * 100 : 0;
+        const isHighlight = i === todayIdx;
+
+        col.innerHTML = `
+            <div class="bar-chart__bar${isHighlight ? ' highlight' : ''}" style="height:0" data-h="${pct}">
+                <span class="bar-chart__val">${val}</span>
+            </div>
+            <span class="bar-chart__label">${currentLabels[i]}</span>
+        `;
+        chart.appendChild(col);
+    });
+
+    // Animar as barras
+    requestAnimationFrame(() => {
+        chart.querySelectorAll('.bar-chart__bar').forEach(bar => {
+            bar.style.height = bar.dataset.h + '%';
+        });
+    });
+}
+
+// ============================================================
+// DONUT CANVAS
+// ============================================================
+function drawDonut() {
+    const canvas = document.getElementById('donutCanvas');
+    if (!canvas) return;
+    const ctx    = canvas.getContext('2d');
+    const cx = 65, cy = 65, r = 52, lw = 18;
+    const acc = 0.82;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+    ctx.clearRect(0, 0, 130, 130);
+
+    // Fundo
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.08)';
+    ctx.lineWidth = lw;
+    ctx.stroke();
+
+    // Progresso
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + acc * Math.PI * 2);
+    ctx.strokeStyle = isDark ? '#3B82F6' : '#1F6CE3';
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+}
+
+window.addEventListener('roar-theme-changed', () => {
+    drawDonut();
+});
+
+// ============================================================
+// CATEGORIAS
+// ============================================================
+function renderCatProgress() {
+    const list = document.getElementById('catProgressList');
+    list.innerHTML = '';
+    catData.forEach(cat => {
+        const div = document.createElement('div');
+        div.className = 'category-progress-item';
+        div.innerHTML = `
+            <div class="cat-progress-icon" style="background:${cat.color}33">
+                <i class="${cat.icon}" style="color:${cat.color}cc;filter:brightness(0.7)"></i>
+            </div>
+            <div class="cat-progress-info">
+                <div class="cat-progress-name">${cat.name}</div>
+                <div style="display:flex;align-items:center;gap:var(--space-sm)">
+                    <div class="progress-wrap" style="flex:1">
+                        <div class="progress-bar" style="width:${cat.prog}%;background:${cat.color === '#44F698' ? 'var(--c-primary)' : 'var(--c-blue-mid)'}"></div>
+                    </div>
+                    <span style="font-size:0.78rem;font-weight:600;color:var(--c-text-soft);width:32px;text-align:right">${cat.prog}%</span>
+                </div>
+            </div>
+        `;
+        list.appendChild(div);
+    });
+}
+
+
+
+// ============================================================
+// MEDALHAS
+// ============================================================
+function renderMedals() {
+    const grid = document.getElementById('medalsGrid');
+    grid.innerHTML = '';
+    medals.forEach(m => {
+        const div = document.createElement('div');
+        div.className = `medal-card${m.locked ? ' locked' : ''}`;
+        div.setAttribute('data-tooltip', m.locked ? 'Bloqueado' : m.name);
+        div.innerHTML = `
+            <div class="medal-card__icon" style="background:${m.bg}">
+                <i class="${m.icon}" style="color:${m.color}"></i>
+            </div>
+            <div class="medal-card__name">${m.name}</div>
+        `;
+        grid.appendChild(div);
+    });
+}
+
+// ============================================================
+// ABAS
+// ============================================================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        if (tab === 'semanal' || tab === 'visao') {
+            currentData   = weekData;
+            currentLabels = weekLabels;
+            todayIdx      = 5;
+            document.getElementById('periodoLabel').textContent = 'Semanal';
+        } else {
+            currentData   = monthData;
+            currentLabels = monthLbls;
+            todayIdx      = 2;
+            document.getElementById('periodoLabel').textContent = 'Mensal';
+        }
+        renderBarChart();
+    });
+});
+
+// ============================================================
+// SIDEBAR
+// ============================================================
+const sidebar  = document.getElementById('sidebar');
+const toggle   = document.getElementById('sidebarToggle');
+const backdrop = document.getElementById('sidebarBackdrop');
+const mobileBtn= document.getElementById('mobileMenuBtn');
+
+toggle.addEventListener('click', () => sidebar.classList.toggle('sidebar--collapsed'));
+mobileBtn.addEventListener('click', () => { sidebar.classList.add('open'); backdrop.classList.add('open'); });
+backdrop.addEventListener('click', () => { sidebar.classList.remove('open'); backdrop.classList.remove('open'); });
+
+// INIT
+renderBarChart();
+drawDonut();
+renderCatProgress();
+renderMedals();
+</script>
+</body>
+</html>

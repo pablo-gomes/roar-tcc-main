@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro</title>
+
+    <!-- Fonte Poppins via Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Configuração Tailwind: registro da fonte Poppins e cores do sistema -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        poppins: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        primary:     '#44F698', /* verde destaque       */
+                        secondary:   '#FFFAFF', /* branco quase puro    */
+                        tertiary:    '#85C7F2', /* azul claro           */
+                        quaternary:  '#374A67', /* azul acinzentado     */
+                        quinary:     '#191716', /* quase preto (fundo)  */
+                        senary:      '#1F6CE3', /* azul principal       */
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<!--
+    body → CSS original:
+        background-color: #191716  |  font-family: Poppins  |  font-weight: 300
+        background-image: telalogin.png  |  background-size: cover
+        background-position: center  |  background-repeat: no-repeat
+        height: 100vh  |  display: flex  |  align-items: center  |  justify-content: center
+-->
+<body
+    class="bg-quinary font-poppins font-light not-italic
+           bg-cover bg-center bg-no-repeat
+           h-screen flex items-center justify-center"
+    style="background-image: url('../public/assets/imagens/telalogin.png')">
+
+    <!--
+        main → CSS original:
+            display: flex  |  height: 70%  |  width: 75%
+            margin: 0 auto  |  border-radius: 1rem
+    -->
+    <main class="flex h-[70%] w-[75%] mx-auto rounded-2xl">
+
+        <!-- =========================================================
+             Painel esquerdo: apresentação visual com logo, texto e mascote
+             CSS original: width: 50%  |  background: bg1.png (cover/center/no-repeat)
+             border-top-left-radius: 1rem  |  border-bottom-left-radius: 1rem
+             color: #FFFAFF  |  display: flex  |  justify-content: center
+             flex-direction: column  |  gap: 3rem  |  padding-left: 3rem  |  position: relative
+             ========================================================= -->
+        <section
+            class="w-1/2 bg-cover bg-center bg-no-repeat
+                   rounded-tl-2xl rounded-bl-2xl
+                   text-secondary
+                   flex justify-center flex-col gap-12 pl-12
+                   relative"
+            style="background-image: url('../public/assets/imagens/bg1.png')">
+
+            <!-- logo → width: 200px  |  height: 80px -->
+            <img src="../public/assets/imagens/logo.png" alt="Logo Roar"
+                 class="w-[200px] h-[80px]">
+
+            <h1>Olá, Professor</h1>
+
+            <!--
+                .container-left p → color: #FFFAFF  |  font-size: 1.1rem
+                span              → color: #44F698
+            -->
+            <p class="text-secondary text-[1.1rem]">
+                <span class="text-primary">Aprimore seu inglês</span> todos os dias.<br>
+                Pratique, aprenda e torne-se fluente<br>
+                mais rápido com nossa plataforma.
+            </p>
+
+            <img src="../public/assets/imagens/dino2.png" alt="Mascote Dino"
+                 class="absolute w-[150px] h-[200px] right-[-2%] bottom-0 dino">
+        </section>
+
+        <!-- =========================================================
+             Painel direito: formulário de cadastro de aluno
+             CSS original: width: 50%  |  background-color: #FFFAFF
+             border-top-right-radius: 1rem  |  border-bottom-right-radius: 1rem
+             display: flex  |  flex-direction: column
+             justify-content: center  |  align-items: center
+             ========================================================= -->
+        <section class="w-1/2 bg-secondary
+                        rounded-tr-2xl rounded-br-2xl
+                        flex flex-col justify-center items-center">
+
+            <form id="cadastroForm" class="h-[90%] w-[80%] flex flex-col mx-auto relative overflow-hidden" onsubmit="return false">
+
+                <!-- STEP 1: DADOS -->
+                <div id="step1" class="step-container flex flex-col gap-4 w-full h-full transition-transform duration-300">
+                    <h1 class="text-2xl font-bold text-quinary">Cadastre seu aluno!</h1>
+                    <h2 class="text-senary border-b-2 border-senary w-[16%]">Dados</h2>
+
+                    <input type="text" id="nomeAluno" placeholder="Nome" class="w-full h-[45px] border border-[#00000027] rounded-lg px-4 focus:outline-none focus:border-[#ccc]">
+
+                    <select id="anoEscolar" class="w-full h-[45px] border border-[#00000027] rounded-lg px-4 focus:outline-none focus:border-[#ccc] bg-white">
+                        <option value="" disabled selected>Ano Escolar</option>
+                        <option value="6">6º Ano</option>
+                        <option value="7">7º Ano</option>
+                        <option value="8">8º Ano</option>
+                        <option value="9">9º Ano</option>
+                        <option value="em1">1º Ano E.M.</option>
+                        <option value="em2">2º Ano E.M.</option>
+                        <option value="em3">3º Ano E.M.</option>
+                    </select>
+
+                    <input type="email" id="emailAluno" placeholder="E-mail" class="w-full h-[45px] border border-[#00000027] rounded-lg px-4 focus:outline-none focus:border-[#ccc]">
+
+                    <input type="text" id="cpfAluno" placeholder="CPF" maxlength="14" class="w-full h-[45px] border border-[#00000027] rounded-lg px-4 focus:outline-none focus:border-[#ccc]">
+
+                    <div class="relative w-full">
+                        <input id="pinGerado" type="text" placeholder="PIN de Acesso" readonly class="w-full h-[45px] border border-[#00000027] rounded-lg px-4 bg-gray-100 text-center font-bold text-lg focus:outline-none">
+                        <p class="text-xs text-gray-500 text-center mt-1">PIN gerado automaticamente (anote)</p>
+                    </div>
+
+                    <button type="button" onclick="nextStep(2)" class="w-full h-[45px] mt-auto bg-senary text-secondary rounded-lg shadow-[0_0_10px_#0000003f] text-[1.02rem] font-semibold hover:bg-blue-700 transition-colors">
+                        Próximo &rarr;
+                    </button>
+                    
+                    <p class="text-center mt-2">Já tem uma conta?
+                        <a href="../aluno/login.html" class="text-senary no-underline font-semibold hover:underline">Fazer login</a>
+                    </p>
+                </div>
+
+                <!-- STEP 2: QUIZ DE TRIAGEM -->
+                <div id="step2" class="step-container hidden flex flex-col gap-4 w-full h-full transition-transform duration-300">
+                    <h1 class="text-2xl font-bold text-quinary">Triagem</h1>
+                    <h2 class="text-senary border-b-2 border-senary w-[16%]">Quiz</h2>
+
+                    <div class="flex-1 overflow-y-auto pr-2">
+                        <div class="mb-5">
+                            <label class="block font-semibold mb-2 text-sm">1. Comunicação Verbal</label>
+                            <div class="flex flex-col gap-2">
+                                <label class="flex items-center gap-2 cursor-pointer p-2 border rounded-lg hover:bg-gray-50 text-sm">
+                                    <input type="radio" name="pergunta1" value="A1"> Não-verbal/fala restrita
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer p-2 border rounded-lg hover:bg-gray-50 text-sm">
+                                    <input type="radio" name="pergunta1" value="A2"> Frases curtas/diretas
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer p-2 border rounded-lg hover:bg-gray-50 text-sm">
+                                    <input type="radio" name="pergunta1" value="A3"> Fluente
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold mb-2 text-sm">2. Nível de Leitura</label>
+                            <div class="flex flex-col gap-2">
+                                <label class="flex items-center gap-2 cursor-pointer p-2 border rounded-lg hover:bg-gray-50 text-sm">
+                                    <input type="radio" name="pergunta2" value="B1"> Não alfabetizado
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer p-2 border rounded-lg hover:bg-gray-50 text-sm">
+                                    <input type="radio" name="pergunta2" value="B2"> Leitura funcional inicial
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer p-2 border rounded-lg hover:bg-gray-50 text-sm">
+                                    <input type="radio" name="pergunta2" value="B3"> Lê textos curtos
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4 mt-auto">
+                        <button type="button" onclick="prevStep(1)" class="w-1/3 h-[45px] border-2 border-senary text-senary rounded-lg font-semibold hover:bg-blue-50 transition-colors">
+                            &larr; Voltar
+                        </button>
+                        <button type="button" onclick="calcularNivel()" class="w-2/3 h-[45px] bg-senary text-secondary rounded-lg shadow-[0_0_10px_#0000003f] font-semibold hover:bg-blue-700 transition-colors">
+                            Próximo &rarr;
+                        </button>
+                    </div>
+                </div>
+
+                <!-- STEP 3: CONFIRMAÇÃO -->
+                <div id="step3" class="step-container hidden flex flex-col gap-4 w-full h-full transition-transform duration-300">
+                    <h1 class="text-2xl font-bold text-quinary">Confirmação</h1>
+                    <h2 class="text-senary border-b-2 border-senary w-[30%]">Conclusão</h2>
+
+                    <div class="flex-1 overflow-y-auto pr-2 flex flex-col gap-4">
+                        <div class="bg-gray-100 p-4 rounded-lg">
+                            <p><strong>Nome:</strong> <span id="confNome"></span></p>
+                            <p><strong>PIN:</strong> <span id="confPin" class="text-senary font-bold text-lg"></span></p>
+                            <p class="text-xs text-gray-500 mt-1">Guarde este PIN para o aluno fazer login.</p>
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold mb-2">Nível Calculado</label>
+                            <select id="nivelFinal" class="w-full h-[45px] border-2 border-primary rounded-lg px-4 focus:outline-none bg-green-50 font-bold">
+                                <option value="1">Nível 1 - Visual Puro</option>
+                                <option value="2">Nível 2 - Aprendiz Guiado</option>
+                                <option value="3">Nível 3 - Autonomia Contextual</option>
+                            </select>
+                            <p class="text-xs text-gray-500 mt-2">Você pode ajustar manualmente se necessário.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4 mt-auto">
+                        <button type="button" onclick="prevStep(2)" class="w-1/3 h-[45px] border-2 border-senary text-senary rounded-lg font-semibold hover:bg-blue-50 transition-colors">
+                            &larr; Voltar
+                        </button>
+                        <button type="button" onclick="finalizarCadastro()" class="w-2/3 h-[45px] bg-primary text-quinary rounded-lg shadow-[0_0_10px_#0000003f] font-bold hover:bg-green-400 transition-colors">
+                            Salvar Cadastro
+                        </button>
+                    </div>
+                </div>
+
+            </form>
+        </section>
+    </main>
+
+    <script>
+        // Geração de PIN automático no início
+        const pinInput = document.getElementById('pinGerado');
+        function gerarPin() {
+            return Math.floor(1000 + Math.random() * 9000).toString();
+        }
+        if (pinInput) {
+            pinInput.value = gerarPin();
+        }
+
+        // Máscara de CPF
+        const cpfInput = document.getElementById('cpfAluno');
+        if (cpfInput) {
+            cpfInput.addEventListener('input', function(e) {
+                let value = e.target.value.replace(/\D/g, '');
+                if (value.length > 11) value = value.slice(0, 11);
+                if (value.length > 9) {
+                    value = value.replace(/(\d{3})(\d{3})(\d{3})(\d)/, "$1.$2.$3-$4");
+                } else if (value.length > 6) {
+                    value = value.replace(/(\d{3})(\d{3})(\d)/, "$1.$2.$3");
+                } else if (value.length > 3) {
+                    value = value.replace(/(\d{3})(\d)/, "$1.$2");
+                }
+                e.target.value = value;
+            });
+        }
+
+        // Controle de Etapas
+        function nextStep(step) {
+            // Se for para o passo 2, verificar campos obrigatórios simples
+            if (step === 2) {
+                const nome = document.getElementById('nomeAluno').value;
+                if (!nome) { alert('Preencha o nome do aluno.'); return; }
+            }
+
+            document.querySelectorAll('.step-container').forEach(el => {
+                el.classList.add('hidden');
+            });
+            document.getElementById('step' + step).classList.remove('hidden');
+        }
+
+        function prevStep(step) {
+            document.querySelectorAll('.step-container').forEach(el => {
+                el.classList.add('hidden');
+            });
+            document.getElementById('step' + step).classList.remove('hidden');
+        }
+
+        // Lógica de Triagem e Cálculo de Nível
+        function calcularNivel() {
+            const p1 = document.querySelector('input[name="pergunta1"]:checked');
+            const p2 = document.querySelector('input[name="pergunta2"]:checked');
+
+            if (!p1 || !p2) {
+                alert('Responda as duas perguntas da triagem para continuar.');
+                return;
+            }
+
+            const val1 = p1.value;
+            const val2 = p2.value;
+            let nivel = 1;
+
+            // Se (A1 ou B1) => Nível 1
+            if (val1 === 'A1' || val2 === 'B1') {
+                nivel = 1;
+            } 
+            // Se (A3 e B3) => Nível 3
+            else if (val1 === 'A3' && val2 === 'B3') {
+                nivel = 3;
+            } 
+            // Se (A2 e B2) ou (A2 e B3) ou (A3 e B2) => Nível 2
+            else {
+                nivel = 2;
+            }
+
+            // Atualiza a tela de confirmação
+            document.getElementById('confNome').innerText = document.getElementById('nomeAluno').value;
+            document.getElementById('confPin').innerText = document.getElementById('pinGerado').value;
+            document.getElementById('nivelFinal').value = nivel;
+
+            nextStep(3);
+        }
+
+        function finalizarCadastro() {
+            const nivel = parseInt(document.getElementById('nivelFinal').value);
+            const nome  = document.getElementById('nomeAluno').value;
+            const pin   = document.getElementById('pinGerado').value;
+
+            // Salva os dados do aluno no localStorage para uso no fluxo do aluno
+            const roarData = JSON.parse(localStorage.getItem('roarData') || '{}');
+            roarData.userName    = nome;
+            roarData.userInitial = nome.charAt(0).toUpperCase();
+            roarData.nivel       = nivel;
+            roarData.xp          = roarData.xp || 0;
+            roarData.streak      = roarData.streak || 0;
+            roarData.progressoGeral = roarData.progressoGeral || 0;
+            roarData.progress    = roarData.progress || {};
+            localStorage.setItem('roarData', JSON.stringify(roarData));
+
+            alert(`Cadastro concluído!\n\nAluno: ${nome}\nPIN: ${pin}\nNível: ${nivel}`);
+            window.location.href = '../professor/home.html';
+        }
+    </script>
+
+</body>
+
+</html>
