@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ROAR — Animais da Fazenda (Ligar)</title>
+    <meta name="description" content="Jogo educativo: Ligue o nome do animal à sua imagem!">
+    <link rel="stylesheet" href="../../public/css/global.css">
+    <link rel="stylesheet" href="../../public/css/game.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/4.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <style>
+        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: #f0f9e8; }
+
+        /* ===== MAIN LAYOUT ===== */
+        .match-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px var(--space-md);
+            min-height: 0;
+            overflow: hidden;
+            gap: 8px;
+            position: relative;
+        }
+
+        /* ===== INSTRUCTION ===== */
+        .match-instruction {
+            background: white;
+            border-radius: 16px;
+            padding: 8px 20px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #2d7a00;
+            text-align: center;
+            width: 100%;
+            max-width: 480px;
+        }
+
+        /* ===== MATCHING AREA ===== */
+        .match-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 560px;
+            min-height: 0;
+        }
+
+        /* ===== COLUMNS ===== */
+        .match-col {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+
+        /* NAME TAGS (left column) */
+        .name-tag {
+            background: white;
+            border: 3px solid #d4f0b0;
+            border-radius: 14px;
+            padding: 10px 14px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #2d7a00;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            user-select: none;
+            letter-spacing: 1px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        }
+        .name-tag:hover { border-color: #5aaa2a; transform: translateX(3px); }
+        .name-tag.selected {
+            background: linear-gradient(135deg, #2d7a00, #4caf50);
+            color: white;
+            border-color: #2d7a00;
+            transform: scale(1.04);
+            box-shadow: 0 4px 16px rgba(45,122,0,0.3);
+        }
+        .name-tag.matched {
+            background: linear-gradient(135deg, #4caf50, #81c784);
+            color: white;
+            border-color: transparent;
+            cursor: default;
+            opacity: 0.85;
+        }
+        .name-tag.matched:hover { transform: none; }
+        .name-tag.wrong-flash {
+            animation: wrongFlash 0.5s ease;
+        }
+        @keyframes wrongFlash {
+            0%, 100% { background: white; color: #2d7a00; border-color: #d4f0b0; }
+            25%, 75% { background: #ffebee; border-color: #ef5350; color: #c62828; }
+        }
+
+        /* IMAGE CARDS (right column) */
+        .img-card {
+            background: white;
+            border: 3px solid #d4f0b0;
+            border-radius: 14px;
+            padding: 6px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        }
+        .img-card:hover { border-color: #5aaa2a; transform: translateX(-3px); }
+        .img-card.highlighted {
+            border-color: #2d7a00;
+            background: #f0fde4;
+            transform: scale(1.04);
+            box-shadow: 0 4px 16px rgba(45,122,0,0.25);
+        }
+        .img-card.matched {
+            border-color: #4caf50;
+            background: #e8f5e9;
+            cursor: default;
+            opacity: 0.85;
+        }
+        .img-card.matched:hover { transform: none; }
+        .img-card.wrong-flash {
+            animation: wrongFlashImg 0.5s ease;
+        }
+        @keyframes wrongFlashImg {
+            0%, 100% { border-color: #d4f0b0; background: white; }
+            25%, 75% { border-color: #ef5350; background: #ffebee; }
+        }
+        .img-card img { width: 62px; height: 62px; object-fit: contain; }
+        .img-card .matched-label {
+            font-size: 0.65rem;
+            font-weight: 800;
+            color: #2d7a00;
+            display: none;
+        }
+        .img-card.matched .matched-label { display: block; }
+
+        /* ===== CONNECTOR SVG ===== */
+        .connector-wrap {
+            position: relative;
+            width: 60px;
+            flex-shrink: 0;
+        }
+        #connectorSvg {
+            position: absolute;
+            top: 0; left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            pointer-events: none;
+            overflow: visible;
+        }
+
+        /* ===== SCORE ===== */
+        .match-score {
+            display: flex;
+            gap: 16px;
+            background: white;
+            border-radius: 50px;
+            padding: 6px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+        .match-score .score-item { display: flex; align-items: center; gap: 6px; }
+        .score-correct { color: #2d7a00; }
+        .score-wrong { color: #e53935; }
+
+        /* ===== FEEDBACK TOAST ===== */
+        .feedback-toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: white;
+            border-radius: 50px;
+            padding: 10px 24px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+            opacity: 0;
+            transition: all 0.35s ease;
+            pointer-events: none;
+            z-index: 200;
+            white-space: nowrap;
+        }
+        .feedback-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        .feedback-toast.correct { color: #2d7a00; border: 2px solid #7ec850; }
+        .feedback-toast.wrong { color: #c62828; border: 2px solid #ef5350; }
+
+        /* ===== MASCOT BAR ===== */
+        .mascot-bar { background: #f0fde4; border-top: 2px solid #d4f0b0; }
+
+        @media (max-width: 400px) {
+            .img-card img { width: 50px; height: 50px; }
+            .name-tag { font-size: 0.95rem; padding: 8px 10px; }
+        }
+        @media (max-height: 640px) {
+            .match-area { gap: 8px; }
+            .match-col { gap: 5px; }
+            .img-card img { width: 48px; height: 48px; }
+            .name-tag { font-size: 0.9rem; padding: 7px 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-page">
+
+    <!-- HEADER -->
+    <div class="activity-header" style="background: linear-gradient(135deg, #1b5e20, #2e7d32);">
+        <button class="activity-header__back" onclick="window.location.href='fazenda.html'" aria-label="Voltar"
+            style="background: rgba(255,255,255,0.2); color: white; border: none;">
+            <i class="fi fi-br-arrow-left"></i>
+        </button>
+        <div class="activity-header__info">
+            <div class="activity-header__title" style="color: white;">🌾 Animais da Fazenda</div>
+            <div class="activity-header__subtitle" style="color: rgba(255,255,255,0.8);">Etapa 2 — Ligar Nomes</div>
+        </div>
+        <div class="progress-inline" style="min-width: 80px;">
+            <div class="progress-inline__bar" style="background: rgba(255,255,255,0.3);">
+                <div class="progress-inline__fill" id="progressFill" style="width:0%; background: #a5d6a7;"></div>
+            </div>
+            <span class="progress-inline__text" id="progressText" style="color: white;">0/6</span>
+        </div>
+    </div>
+
+    <!-- MAIN AREA -->
+    <div class="match-main">
+        <!-- Instruction -->
+        <div class="match-instruction" id="matchInstruction">
+            🔗 Clique no nome e depois na imagem do animal!
+        </div>
+
+        <!-- Score -->
+        <div class="match-score">
+            <div class="score-item score-correct">
+                <i class="fi fi-br-check"></i>
+                <span id="scoreCorrect">0</span>
+            </div>
+            <div class="score-item score-wrong">
+                <i class="fi fi-br-cross"></i>
+                <span id="scoreWrong">0</span>
+            </div>
+        </div>
+
+        <!-- Matching Area -->
+        <div class="match-area" id="matchArea">
+            <!-- LEFT: Names -->
+            <div class="match-col" id="namesCol"></div>
+            <!-- CENTER: SVG lines -->
+            <div class="connector-wrap" id="connectorWrap">
+                <svg id="connectorSvg"></svg>
+            </div>
+            <!-- RIGHT: Images -->
+            <div class="match-col" id="imagesCol"></div>
+        </div>
+    </div>
+
+    <!-- MASCOT BAR -->
+    <div class="mascot-bar">
+        <img src="../../public/assets/imagens/dinoatividade.png" alt="Mascote" class="mascot-bar__img">
+        <div class="mascot-bar__bubble" id="mascotMsg">Ligue o nome do animal à imagem correta! 🐾</div>
+        <button class="btn btn--primary" id="nextRoundBtn" style="display:none; background: linear-gradient(135deg,#f59e0b,#ef6c00); border-color:transparent;" onclick="nextRound()">
+            Próxima Rodada <i class="fi fi-br-arrow-right" style="margin-left:4px;"></i>
+        </button>
+    </div>
+
+</div>
+
+<!-- FEEDBACK TOAST -->
+<div class="feedback-toast" id="feedbackToast"></div>
+
+<!-- COMPLETION OVERLAY -->
+<div class="complete-overlay" id="doneOverlay">
+    <div class="complete-box">
+        <img src="../../public/assets/imagens/dinooriginal.png" alt="Parabéns!">
+        <div style="font-size:1.6rem; margin-bottom: 6px;" id="starsDisplay">⭐⭐⭐</div>
+        <h2 style="font-size:1.3rem; font-weight:800; margin-bottom:6px;">
+            🏆 Jogo Concluído!
+        </h2>
+        <p style="color:var(--c-text-soft); font-size:0.85rem;" id="doneMsg">
+            Parabéns!
+        </p>
+        <div class="complete-stats">
+            <div class="complete-stat">
+                <div class="complete-stat__val" id="doneXP">+60</div>
+                <div class="complete-stat__lbl">XP Ganho</div>
+            </div>
+            <div class="complete-stat">
+                <div class="complete-stat__val" id="doneAcertos">6/6</div>
+                <div class="complete-stat__lbl">Acertos</div>
+            </div>
+        </div>
+        <div class="complete-actions">
+            <button class="btn btn--secondary" onclick="window.location.reload()">
+                <i class="fi fi-br-rotate-right" style="margin-right:4px;"></i> Repetir
+            </button>
+            <button class="btn btn--primary" onclick="window.location.href='../home.html'"
+                style="background: linear-gradient(135deg,#2d7a00,#4caf50); border-color:transparent;">
+                <i class="fi fi-br-home" style="margin-right:4px;"></i> Início
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="../../public/js/roar-storage.js"></script>
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const ALL_ANIMALS = [
+    { id: 'cow',     label_en: 'COW',     label_pt: 'Vaca',   img: 'cow.jpg' },
+    { id: 'pig',     label_en: 'PIG',     label_pt: 'Porco',  img: 'pig.jpg' },
+    { id: 'chicken', label_en: 'CHICKEN', label_pt: 'Galinha',img: 'chicken.jpg' },
+    { id: 'horse',   label_en: 'HORSE',   label_pt: 'Cavalo', img: 'horse.jpg' },
+    { id: 'sheep',   label_en: 'SHEEP',   label_pt: 'Ovelha', img: 'sheep.jpg' },
+    { id: 'duck',    label_en: 'DUCK',    label_pt: 'Pato',   img: 'duck.jpg' },
+];
+const IMG_BASE = '../../public/assets/imagens/modulos/fazenda/';
+const ROUND_SIZE = 3; // 3 animals per round
+
+let rounds = [];
+let currentRound = 0;
+let totalCorrect = 0;
+let totalWrong = 0;
+let totalMatched = 0;
+
+let selectedName = null;    // { el, id }
+let roundAnimals = [];
+let roundMatched = 0;
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+    // Split animals into rounds of ROUND_SIZE
+    const shuffled = shuffleArray([...ALL_ANIMALS]);
+    for (let i = 0; i < shuffled.length; i += ROUND_SIZE) {
+        rounds.push(shuffled.slice(i, i + ROUND_SIZE));
+    }
+    startRound(0);
+}
+
+// ============================================================
+// ROUND MANAGEMENT
+// ============================================================
+function startRound(index) {
+    if (index >= rounds.length) { completeGame(); return; }
+    currentRound = index;
+    roundAnimals = rounds[index];
+    roundMatched = 0;
+    selectedName = null;
+    document.getElementById('nextRoundBtn').style.display = 'none';
+    renderRound();
+}
+
+function renderRound() {
+    const namesCol = document.getElementById('namesCol');
+    const imagesCol = document.getElementById('imagesCol');
+    namesCol.innerHTML = '';
+    imagesCol.innerHTML = '';
+
+    // Shuffle independently for left/right columns
+    const nameOrder = shuffleArray([...roundAnimals]);
+    const imgOrder  = shuffleArray([...roundAnimals]);
+
+    nameOrder.forEach(animal => {
+        const tag = document.createElement('div');
+        tag.className = 'name-tag';
+        tag.id = `name-${animal.id}`;
+        tag.dataset.id = animal.id;
+        tag.textContent = animal.label_en;
+        tag.addEventListener('click', () => selectName(animal.id, tag));
+        namesCol.appendChild(tag);
+    });
+
+    imgOrder.forEach(animal => {
+        const card = document.createElement('div');
+        card.className = 'img-card';
+        card.id = `img-${animal.id}`;
+        card.dataset.id = animal.id;
+        card.innerHTML = `
+            <img src="${IMG_BASE}${animal.img}" alt="${animal.label_pt}">
+            <span class="matched-label">${animal.label_en}</span>
+        `;
+        card.addEventListener('click', () => selectImage(animal.id, card));
+        imagesCol.appendChild(card);
+    });
+
+    updateConnectorSvgSize();
+    setMascot('Selecione um nome e depois a imagem! 🎯');
+}
+
+// ============================================================
+// SELECTION LOGIC
+// ============================================================
+function selectName(id, el) {
+    // Already matched
+    if (el.classList.contains('matched')) return;
+
+    // Deselect previous name
+    document.querySelectorAll('.name-tag').forEach(t => t.classList.remove('selected'));
+
+    if (selectedName && selectedName.id === id) {
+        // Deselect
+        selectedName = null;
+        return;
+    }
+
+    el.classList.add('selected');
+    selectedName = { id, el };
+
+    // Highlight matching image side
+    document.querySelectorAll('.img-card').forEach(c => c.classList.remove('highlighted'));
+    const imgEl = document.getElementById(`img-${id}`);
+    if (imgEl && !imgEl.classList.contains('matched')) {
+        // Don't highlight — keep it hidden, let user guess
+    }
+    setMascot(`"${el.textContent}" selecionado! Agora clique na imagem correta! 🐾`);
+}
+
+function selectImage(id, el) {
+    if (el.classList.contains('matched')) return;
+    if (!selectedName) {
+        // If no name selected, highlight the name for this image
+        setMascot('Primeiro selecione um nome na esquerda! 👈');
+        el.classList.add('highlighted');
+        setTimeout(() => el.classList.remove('highlighted'), 600);
+        return;
+    }
+
+    if (selectedName.id === id) {
+        // CORRECT MATCH!
+        handleCorrectMatch(selectedName.id, selectedName.el, el);
+    } else {
+        // WRONG
+        handleWrongMatch(selectedName.el, el);
+    }
+}
+
+function handleCorrectMatch(id, nameEl, imgEl) {
+    totalCorrect++;
+    roundMatched++;
+    totalMatched++;
+
+    nameEl.classList.remove('selected');
+    nameEl.classList.add('matched');
+    nameEl.style.pointerEvents = 'none';
+
+    imgEl.classList.add('matched');
+    imgEl.style.pointerEvents = 'none';
+
+    selectedName = null;
+
+    // Draw connection line
+    drawLine(nameEl, imgEl, true);
+
+    updateScore();
+    showToast('✅ Correto!', 'correct');
+
+    const animal = ALL_ANIMALS.find(a => a.id === id);
+    speak(animal.label_en);
+    setMascot(`Perfeito! ${animal.label_en} = ${animal.label_pt}! 🎉`);
+
+    if (roundMatched === roundAnimals.length) {
+        setTimeout(() => {
+            if (currentRound + 1 < rounds.length) {
+                document.getElementById('nextRoundBtn').style.display = 'inline-flex';
+                setMascot('Rodada completa! 🌟 Próxima rodada!');
+            } else {
+                setTimeout(completeGame, 800);
+            }
+        }, 600);
+    }
+}
+
+function handleWrongMatch(nameEl, imgEl) {
+    totalWrong++;
+    nameEl.classList.add('wrong-flash');
+    imgEl.classList.add('wrong-flash');
+
+    setTimeout(() => {
+        nameEl.classList.remove('wrong-flash');
+        imgEl.classList.remove('wrong-flash');
+    }, 500);
+
+    // Deselect name
+    document.querySelectorAll('.name-tag').forEach(t => t.classList.remove('selected'));
+    selectedName = null;
+
+    updateScore();
+    showToast('❌ Tente de novo!', 'wrong');
+    setMascot('Não foi dessa vez! Tente de novo! 💪');
+}
+
+function nextRound() {
+    // Clear svg lines
+    document.getElementById('connectorSvg').innerHTML = '';
+    startRound(currentRound + 1);
+}
+
+// ============================================================
+// SVG CONNECTION LINES
+// ============================================================
+function updateConnectorSvgSize() {
+    const wrap = document.getElementById('connectorWrap');
+    const area = document.getElementById('matchArea');
+    const svg = document.getElementById('connectorSvg');
+    const h = area.offsetHeight;
+    svg.setAttribute('height', h);
+    svg.style.height = h + 'px';
+}
+
+function drawLine(nameEl, imgEl, correct) {
+    const svg = document.getElementById('connectorSvg');
+    const svgRect = svg.getBoundingClientRect();
+
+    const nRect = nameEl.getBoundingClientRect();
+    const iRect = imgEl.getBoundingClientRect();
+
+    const x1 = 0;
+    const y1 = nRect.top + nRect.height / 2 - svgRect.top;
+    const x2 = 60;
+    const y2 = iRect.top + iRect.height / 2 - svgRect.top;
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const cx1 = 20, cx2 = 40;
+    path.setAttribute('d', `M${x1},${y1} C${cx1},${y1} ${cx2},${y2} ${x2},${y2}`);
+    path.setAttribute('stroke', correct ? '#4caf50' : '#ef5350');
+    path.setAttribute('stroke-width', '3');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('opacity', '0');
+    svg.appendChild(path);
+
+    // Animate in
+    let op = 0;
+    const anim = setInterval(() => {
+        op = Math.min(op + 0.1, 0.8);
+        path.setAttribute('opacity', op);
+        if (op >= 0.8) clearInterval(anim);
+    }, 16);
+}
+
+// ============================================================
+// SCORE & PROGRESS
+// ============================================================
+function updateScore() {
+    document.getElementById('scoreCorrect').textContent = totalCorrect;
+    document.getElementById('scoreWrong').textContent = totalWrong;
+    const total = ALL_ANIMALS.length;
+    document.getElementById('progressFill').style.width = `${(totalMatched / total) * 100}%`;
+    document.getElementById('progressText').textContent = `${totalMatched}/${total}`;
+}
+
+// ============================================================
+// COMPLETION
+// ============================================================
+function completeGame() {
+    const total = ALL_ANIMALS.length;
+    const pct = totalCorrect / Math.max(totalCorrect + totalWrong, 1);
+    const xp = Math.round(60 * (totalCorrect / total));
+    const stars = pct >= 0.85 ? '⭐⭐⭐' : pct >= 0.6 ? '⭐⭐' : '⭐';
+
+    document.getElementById('starsDisplay').textContent = stars;
+    document.getElementById('doneXP').textContent = `+${xp}`;
+    document.getElementById('doneAcertos').textContent = `${totalCorrect}/${totalCorrect + totalWrong}`;
+    document.getElementById('doneMsg').textContent =
+        pct >= 0.85 ? 'Excelente! Você é um expert nos animais da fazenda!' :
+        pct >= 0.6 ? 'Muito bem! Continue praticando!' :
+        'Bom esforço! Pratique mais para melhorar!';
+
+    if (typeof ROAR !== 'undefined') {
+        ROAR.addXP(xp);
+        ROAR.saveProgress('fazenda', { acertos: totalCorrect, erros: totalWrong, xpGanho: xp });
+    }
+
+    document.getElementById('doneOverlay').classList.add('open');
+    setMascot('Parabéns! 🏆 Você completou o módulo!');
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg, type) {
+    const toast = document.getElementById('feedbackToast');
+    toast.textContent = msg;
+    toast.className = `feedback-toast ${type} show`;
+    setTimeout(() => { toast.className = 'feedback-toast'; }, 1500);
+}
+
+// ============================================================
+// AUDIO
+// ============================================================
+function speak(word) {
+    if ('speechSynthesis' in window) {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(word);
+        u.lang = 'en-US'; u.rate = 0.75; u.pitch = 1.0;
+        speechSynthesis.speak(u);
+    }
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function setMascot(msg) { document.getElementById('mascotMsg').innerHTML = msg; }
+
+function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+window.addEventListener('resize', updateConnectorSvgSize);
+
+// ============================================================
+// START
+// ============================================================
+init();
+</script>
+</body>
+</html>

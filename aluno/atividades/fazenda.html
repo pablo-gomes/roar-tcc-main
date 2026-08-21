@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ROAR — Animais da Fazenda</title>
+    <meta name="description" content="Jogo educativo: Aprenda os animais da fazenda em inglês clicando neles!">
+    <link rel="stylesheet" href="../../public/css/global.css">
+    <link rel="stylesheet" href="../../public/css/game.css">
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/4.0.0/uicons-bold-rounded/css/uicons-bold-rounded.css">
+    <style>
+        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: #f0f9e8; }
+
+        .farm-scene {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 12px var(--space-md) 0;
+            overflow: hidden;
+            min-height: 0;
+            position: relative;
+        }
+
+        .farm-bg {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 38%;
+            background: linear-gradient(to bottom, #7ec850 0%, #5aaa2a 100%);
+            border-radius: 20px 20px 0 0;
+            z-index: 0;
+        }
+        .farm-bg::before {
+            content: '';
+            position: absolute;
+            top: -18px; left: 0; right: 0;
+            height: 36px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 36'%3E%3Cpath d='M0 36 Q50 0 100 18 Q150 36 200 18 Q250 0 300 18 Q350 36 400 18 Q450 0 500 18 Q550 36 600 18 Q650 0 700 18 Q750 36 800 18 Q850 0 900 18 Q950 36 1000 18 Q1050 0 1100 18 Q1150 36 1200 18 L1200 36 Z' fill='%237ec850'/%3E%3C/svg%3E") no-repeat center;
+            background-size: 100% 100%;
+        }
+
+        .instruction-card {
+            background: white;
+            border-radius: 20px;
+            padding: 8px 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            text-align: center;
+            margin-bottom: 8px;
+            z-index: 5;
+            position: relative;
+        }
+        .instruction-card h2 { font-size: 1rem; font-weight: 800; color: #2d7a00; margin: 0; }
+
+        .animal-name-display {
+            background: linear-gradient(135deg, #2d7a00, #4caf50);
+            border-radius: 20px;
+            padding: 10px 28px;
+            text-align: center;
+            z-index: 5;
+            position: relative;
+            box-shadow: 0 8px 32px rgba(45,122,0,0.3);
+            min-width: 180px;
+            margin-bottom: 10px;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .animal-name-display.hidden { opacity: 0; transform: scale(0.8); }
+        .animal-name-display.show { opacity: 1; transform: scale(1); }
+        .animal-name-display .en-name {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: white;
+            letter-spacing: 3px;
+            line-height: 1;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .animal-name-display .pt-name { font-size: 0.85rem; color: rgba(255,255,255,0.85); font-weight: 600; margin-top: 2px; }
+        .animal-name-display .sound-btn {
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.5);
+            border-radius: 50px;
+            color: white;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 3px 12px;
+            margin-top: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s;
+        }
+        .animal-name-display .sound-btn:hover { background: rgba(255,255,255,0.35); }
+
+        .name-placeholder {
+            background: rgba(255,255,255,0.6);
+            border: 3px dashed #7ec850;
+            border-radius: 20px;
+            padding: 10px 28px;
+            text-align: center;
+            min-width: 180px;
+            margin-bottom: 10px;
+            z-index: 5;
+            position: relative;
+        }
+        .name-placeholder p { color: #5aaa2a; font-weight: 700; font-size: 0.88rem; margin: 0; }
+
+        .animals-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 9px;
+            z-index: 5;
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .animal-card {
+            background: white;
+            border-radius: 16px;
+            padding: 8px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            aspect-ratio: 1;
+            justify-content: center;
+        }
+        .animal-card:hover { transform: translateY(-3px) scale(1.03); border-color: #7ec850; box-shadow: 0 8px 24px rgba(126,200,80,0.3); }
+        .animal-card.selected { border-color: #2d7a00; background: #f0fde4; transform: scale(1.05); box-shadow: 0 8px 28px rgba(45,122,0,0.25); }
+        .animal-card.visited::after {
+            content: '✓';
+            position: absolute;
+            top: 4px; right: 6px;
+            font-size: 0.7rem;
+            color: #2d7a00;
+            font-weight: 900;
+        }
+        .animal-card { position: relative; }
+        .animal-card img { width: 65px; height: 65px; object-fit: contain; }
+        .animal-card .pt-label { font-size: 0.68rem; font-weight: 700; color: #5aaa2a; text-align: center; }
+
+        .phase-btn {
+            position: fixed;
+            bottom: 16px; right: 20px;
+            background: linear-gradient(135deg, #f59e0b, #ef6c00);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 22px;
+            font-size: 0.9rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(245,158,11,0.4);
+            display: none;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.2s;
+            z-index: 100;
+            animation: pulse-btn 1.5s infinite;
+            font-family: 'Poppins', sans-serif;
+        }
+        .phase-btn.visible { display: flex; }
+        .phase-btn:hover { transform: scale(1.05); }
+        @keyframes pulse-btn {
+            0%, 100% { box-shadow: 0 6px 20px rgba(245,158,11,0.4); }
+            50% { box-shadow: 0 6px 32px rgba(245,158,11,0.7); }
+        }
+
+        .mascot-bar { background: #f0fde4; border-top: 2px solid #d4f0b0; }
+
+        @media (max-width: 400px) {
+            .animal-card img { width: 52px; height: 52px; }
+            .animal-name-display .en-name { font-size: 1.7rem; }
+        }
+        @media (max-height: 640px) {
+            .animal-card img { width: 50px; height: 50px; }
+            .animals-grid { gap: 6px; }
+            .farm-scene { padding-top: 4px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-page">
+    <!-- HEADER -->
+    <div class="activity-header" style="background: linear-gradient(135deg, #2d7a00, #4caf50);">
+        <button class="activity-header__back" onclick="window.location.href='../home.html'" aria-label="Voltar"
+            style="background: rgba(255,255,255,0.2); color: white; border: none;">
+            <i class="fi fi-br-arrow-left"></i>
+        </button>
+        <div class="activity-header__info">
+            <div class="activity-header__title" style="color: white;">🌾 Animais da Fazenda</div>
+            <div class="activity-header__subtitle" style="color: rgba(255,255,255,0.8);">Etapa 1 — Explorar</div>
+        </div>
+        <div class="progress-inline" style="min-width: 80px;">
+            <div class="progress-inline__bar" style="background: rgba(255,255,255,0.3);">
+                <div class="progress-inline__fill" id="progressFill" style="width:0%; background: white;"></div>
+            </div>
+            <span class="progress-inline__text" id="progressText" style="color: white;">0/6</span>
+        </div>
+    </div>
+
+    <!-- FARM SCENE -->
+    <div class="farm-scene" id="farmScene">
+        <div class="farm-bg"></div>
+
+        <div class="name-placeholder" id="namePlaceholder">
+            <p>🐾 Clique em um animal!</p>
+        </div>
+
+        <div class="animal-name-display hidden" id="nameDisplay">
+            <div class="en-name" id="enName">COW</div>
+            <div class="pt-name" id="ptName">Vaca</div>
+            <button class="sound-btn" id="soundBtn" onclick="speakCurrent()">
+                <i class="fi fi-br-volume"></i> Ouvir novamente
+            </button>
+        </div>
+
+        <div class="animals-grid" id="animalsGrid"></div>
+    </div>
+
+    <!-- MASCOT BAR -->
+    <div class="mascot-bar">
+        <img src="../../public/assets/imagens/dinoatividade.png" alt="Mascote" class="mascot-bar__img">
+        <div class="mascot-bar__bubble" id="mascotMsg">Clique nos animais para aprender em inglês! 🐄</div>
+    </div>
+</div>
+
+<!-- NEXT PHASE BUTTON -->
+<button class="phase-btn" id="phaseBtn" onclick="goToPhase2()">
+    Fase 2 — Ligar nomes <i class="fi fi-br-arrow-right"></i>
+</button>
+
+<!-- COMPLETION OVERLAY -->
+<div class="complete-overlay" id="doneOverlay">
+    <div class="complete-box">
+        <img src="../../public/assets/imagens/dinooriginal.png" alt="Parabéns!">
+        <h2 style="font-size:1.3rem; font-weight:800; margin-bottom:6px;">🌾 Todos explorados!</h2>
+        <p style="color:var(--c-text-soft); font-size:0.85rem; margin-bottom:16px;">
+            Você conheceu todos os animais em inglês!
+        </p>
+        <div class="complete-actions">
+            <button class="btn btn--secondary" onclick="window.location.reload()">
+                <i class="fi fi-br-rotate-right" style="margin-right:4px;"></i> Repetir
+            </button>
+            <button class="btn btn--primary" onclick="goToPhase2()"
+                style="background: linear-gradient(135deg,#2d7a00,#4caf50); border-color: transparent;">
+                <i class="fi fi-br-arrow-right" style="margin-right:4px;"></i> Fase 2
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="../../public/js/roar-storage.js"></script>
+<script>
+const ANIMALS = [
+    { id: 'cow',     label_en: 'COW',     label_pt: 'Vaca',   img: 'cow.jpg',     hint: 'Muuu!' },
+    { id: 'pig',     label_en: 'PIG',     label_pt: 'Porco',  img: 'pig.jpg',     hint: 'Óinc!' },
+    { id: 'chicken', label_en: 'CHICKEN', label_pt: 'Galinha',img: 'chicken.jpg', hint: 'Cocoricó!' },
+    { id: 'horse',   label_en: 'HORSE',   label_pt: 'Cavalo', img: 'horse.jpg',   hint: 'Iiiiih!' },
+    { id: 'sheep',   label_en: 'SHEEP',   label_pt: 'Ovelha', img: 'sheep.jpg',   hint: 'Meeeh!' },
+    { id: 'duck',    label_en: 'DUCK',    label_pt: 'Pato',   img: 'duck.jpg',    hint: 'Quack!' },
+];
+const IMG_BASE = '../../public/assets/imagens/modulos/fazenda/';
+let selectedAnimal = null;
+let visitedCount = 0;
+const visited = new Set();
+
+function init() {
+    const grid = document.getElementById('animalsGrid');
+    ANIMALS.forEach(animal => {
+        const card = document.createElement('div');
+        card.className = 'animal-card';
+        card.id = `card-${animal.id}`;
+        card.innerHTML = `
+            <img src="${IMG_BASE}${animal.img}" alt="${animal.label_pt}" loading="lazy">
+            <span class="pt-label">${animal.label_pt}</span>
+        `;
+        card.addEventListener('click', () => selectAnimal(animal, card));
+        grid.appendChild(card);
+    });
+}
+
+function selectAnimal(animal, card) {
+    document.querySelectorAll('.animal-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedAnimal = animal;
+
+    document.getElementById('namePlaceholder').style.display = 'none';
+    const display = document.getElementById('nameDisplay');
+    display.classList.remove('show');
+    display.classList.add('hidden');
+    setTimeout(() => {
+        document.getElementById('enName').textContent = animal.label_en;
+        document.getElementById('ptName').textContent = `${animal.label_pt}  ·  "${animal.hint}"`;
+        display.classList.remove('hidden');
+        display.classList.add('show');
+    }, 60);
+
+    setTimeout(() => speak(animal.label_en), 300);
+
+    if (!visited.has(animal.id)) {
+        visited.add(animal.id);
+        visitedCount++;
+        card.classList.add('visited');
+        updateProgress();
+        const msgs = [
+            `Ótimo! ${animal.label_en} = ${animal.label_pt}! 🌟`,
+            `Muito bem! Aprendeu ${animal.label_en}! ⭐`,
+            `Incrível! ${animal.label_pt} em inglês é ${animal.label_en}! 🎉`,
+        ];
+        setMascot(msgs[Math.floor(Math.random() * msgs.length)]);
+        if (visitedCount === ANIMALS.length) setTimeout(showComplete, 900);
+    } else {
+        setMascot(`${animal.label_en} = ${animal.label_pt} 🐾`);
+    }
+}
+
+function updateProgress() {
+    const total = ANIMALS.length;
+    document.getElementById('progressFill').style.width = `${(visitedCount / total) * 100}%`;
+    document.getElementById('progressText').textContent = `${visitedCount}/${total}`;
+    if (visitedCount === total) document.getElementById('phaseBtn').classList.add('visible');
+}
+
+function showComplete() { document.getElementById('doneOverlay').classList.add('open'); }
+function goToPhase2() { window.location.href = 'fazenda_ligar.html'; }
+
+function speak(word) {
+    if ('speechSynthesis' in window) {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(word);
+        u.lang = 'en-US'; u.rate = 0.75; u.pitch = 1.0;
+        speechSynthesis.speak(u);
+    }
+}
+function speakCurrent() { if (selectedAnimal) speak(selectedAnimal.label_en); }
+function setMascot(msg) { document.getElementById('mascotMsg').innerHTML = msg; }
+
+init();
+</script>
+</body>
+</html>
