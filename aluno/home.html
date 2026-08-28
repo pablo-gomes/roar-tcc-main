@@ -395,10 +395,10 @@
 
 const categorias = [
     { name: 'Corpo Humano', icon: 'fi fi-br-portrait',      color: 'a', link: 'atividades/input.html' },
-    { name: 'Cores',        icon: 'fi fi-br-palette',       color: 'b', link: 'atividades.html' },
-    { name: 'Animais',      icon: 'fi fi-br-paw',           color: 'a', link: 'atividades.html' },
-    { name: 'Emoções',      icon: 'fi fi-br-astonished-face',    color: 'b', link: 'atividades.html' },
-    { name: 'Comida',       icon: 'fi fi-br-hamburger',   color: 'b', link: 'atividades.html' },
+    { name: 'Cores',        icon: 'fi fi-br-palette',       color: 'b', link: 'atividades/associacao.html' },
+    { name: 'Animais',      icon: 'fi fi-br-paw',           color: 'a', link: 'atividades/fazenda.html' },
+    { name: 'Emoções',      icon: 'fi fi-br-astonished-face',    color: 'b', link: 'atividades/associacao.html' },
+    { name: 'Comida',       icon: 'fi fi-br-hamburger',   color: 'b', link: 'atividades/associacao.html' },
     { name: 'Família',      icon: 'fi fi-br-users',         color: 'a', link: 'atividades.html' },
     { name: 'Casa',         icon: 'fi fi-br-house-chimney', color: 'a', link: 'atividades.html' },
     { name: 'Escola',       icon: 'fi fi-br-backpack',      color: 'b', link: 'atividades.html' },
@@ -430,8 +430,18 @@ function init() {
     document.getElementById('progressoGeral').textContent = data.progressoGeral + '%';
 
     // Hero
-    document.getElementById('heroProgress').style.width = data.heroCat.progress + '%';
-    document.getElementById('heroPercent').textContent   = data.heroCat.progress + '% concluído';
+    if (data.heroCat) {
+        document.getElementById('heroProgress').style.width = data.heroCat.progress + '%';
+        document.getElementById('heroPercent').textContent   = data.heroCat.progress + '% concluído';
+        const heroTitle = document.querySelector('.hero-card__title');
+        if (heroTitle && data.heroCat.name) heroTitle.textContent = data.heroCat.name;
+        const heroCard = document.getElementById('heroCard');
+        if (heroCard && data.heroCat.link) {
+            heroCard.onclick = () => window.location.href = data.heroCat.link;
+            const heroBtn = heroCard.querySelector('.btn--primary');
+            if (heroBtn) heroBtn.onclick = (e) => { e.stopPropagation(); window.location.href = data.heroCat.link; };
+        }
+    }
 
     // Categorias
     const grid = document.getElementById('categoriasGrid');

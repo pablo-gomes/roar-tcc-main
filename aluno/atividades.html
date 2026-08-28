@@ -330,8 +330,8 @@ const allCategories = [
         icon: 'fi fi-br-portrait',
         colorClass: 'a',
         atividades: [
-            { id: 'a1', name: 'Partes do Corpo', tipo: 'Arrastar e Soltar', dificuldade: 'facil', xp: 50, coins: 10, progress: 70, favorito: false, link: 'atividades/input.html' },
-            { id: 'a2', name: 'Identificar Membros', tipo: 'Múltipla Escolha', dificuldade: 'medio', xp: 70, coins: 15, progress: 0, favorito: false, link: 'atividades/multipla-escolha.html' },
+            { id: 'a1', name: 'Partes do Corpo', tipo: 'Digitação / Identificar', dificuldade: 'facil', xp: 50, coins: 10, progress: 70, favorito: false, link: 'atividades/input.html' },
+            { id: 'a2', name: 'Arrastar e Soltar', tipo: 'Manipulação Ativa', dificuldade: 'medio', xp: 70, coins: 15, progress: 0, favorito: false, link: 'atividades/arraste.html' },
         ]
     },
     {
@@ -341,7 +341,7 @@ const allCategories = [
         colorClass: 'b',
         atividades: [
             { id: 'b1', name: 'Aprender as Cores', tipo: 'Associação', dificuldade: 'facil', xp: 40, coins: 8, progress: 100, favorito: true, link: 'atividades/associacao.html' },
-            { id: 'b2', name: 'Misturar Cores', tipo: 'Múltipla Escolha', dificuldade: 'medio', xp: 60, coins: 12, progress: 30, favorito: false, link: 'atividades/multipla-escolha.html' },
+            { id: 'b2', name: 'Misturar Cores', tipo: 'Associação', dificuldade: 'medio', xp: 60, coins: 12, progress: 30, favorito: false, link: 'atividades/associacao.html' },
         ]
     },
     {
@@ -350,8 +350,8 @@ const allCategories = [
         icon: 'fi fi-br-paw',
         colorClass: 'a',
         atividades: [
-            { id: 'c1', name: 'Sons dos Animais', tipo: 'Ouvir e Repetir', dificuldade: 'facil', xp: 45, coins: 9, progress: 0, favorito: false, link: 'atividades/multipla-escolha.html' },
-            { id: 'c2', name: 'Nomes dos Animais', tipo: 'Arrastar e Soltar', dificuldade: 'medio', xp: 65, coins: 13, progress: 50, favorito: true, link: 'atividades/arraste.html' },
+            { id: 'c1', name: 'Sons dos Animais', tipo: 'Exploração Sonora', dificuldade: 'facil', xp: 45, coins: 9, progress: 0, favorito: false, link: 'atividades/fazenda.html' },
+            { id: 'c2', name: 'Nomes dos Animais', tipo: 'Ligar Nomes', dificuldade: 'medio', xp: 65, coins: 13, progress: 50, favorito: true, link: 'atividades/fazenda_ligar.html' },
         ]
     },
     {
@@ -360,8 +360,8 @@ const allCategories = [
         icon: 'fi fi-br-astonished-face',
         colorClass: 'b',
         atividades: [
-            { id: 'd1', name: 'Expressões Faciais', tipo: 'Identificar Imagens', dificuldade: 'facil', xp: 40, coins: 8, progress: 60, favorito: false, link: 'atividades/multipla-escolha.html' },
-            { id: 'd2', name: 'Como me sinto?', tipo: 'Múltipla Escolha', dificuldade: 'facil', xp: 35, coins: 7, progress: 0, favorito: false, link: 'atividades/multipla-escolha.html' },
+            { id: 'd1', name: 'Expressões Faciais', tipo: 'Associação', dificuldade: 'facil', xp: 40, coins: 8, progress: 60, favorito: false, link: 'atividades/associacao.html' },
+            { id: 'd2', name: 'Como me sinto?', tipo: 'Associação', dificuldade: 'facil', xp: 35, coins: 7, progress: 0, favorito: false, link: 'atividades/associacao.html' },
         ]
     },
     {
@@ -379,14 +379,17 @@ const allCategories = [
         icon: 'fi fi-br-users',
         colorClass: 'a',
         atividades: [
-            { id: 'f1', name: 'Membros da Família', tipo: 'Múltipla Escolha', dificuldade: 'facil', xp: 40, coins: 8, progress: 0, favorito: false, link: 'atividades/multipla-escolha.html' },
+            { id: 'f1', name: 'Membros da Família', tipo: 'Associação', dificuldade: 'facil', xp: 40, coins: 8, progress: 0, favorito: false, link: 'atividades/associacao.html' },
         ]
     },
 ];
 
 // Estado do filtro e favoritos (localStorage)
 let favoritosIds = JSON.parse(localStorage.getItem('roarFavs') || '[]');
-let activeFilter = 'all';
+const urlParams = new URLSearchParams(window.location.search);
+let activeFilter = urlParams.get('filter') || 'all';
+let searchTerm   = '';
+let showFavsOnly = false;
 let searchTerm   = '';
 let showFavsOnly = false;
 
@@ -584,6 +587,11 @@ function showToast(msg, type = '') {
 }
 
 // INIT
+if (activeFilter !== 'all') {
+    document.querySelectorAll('.filter-chip').forEach(c => {
+        c.classList.toggle('active', c.dataset.filter === activeFilter);
+    });
+}
 renderAll();
 </script>
 </body>

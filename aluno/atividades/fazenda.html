@@ -106,13 +106,14 @@
         .name-placeholder p { color: #5aaa2a; font-weight: 700; font-size: 0.88rem; margin: 0; }
 
         .animals-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 9px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
             z-index: 5;
             position: relative;
             width: 100%;
-            max-width: 480px;
+            max-width: 440px;
         }
 
         .animal-card {
@@ -127,6 +128,9 @@
             flex-direction: column;
             align-items: center;
             gap: 3px;
+            width: calc(33.333% - 10px);
+            min-width: 95px;
+            max-width: 125px;
             aspect-ratio: 1;
             justify-content: center;
         }
@@ -189,7 +193,7 @@
 <div class="game-page">
     <!-- HEADER -->
     <div class="activity-header" style="background: linear-gradient(135deg, #2d7a00, #4caf50);">
-        <button class="activity-header__back" onclick="window.location.href='../home.html'" aria-label="Voltar"
+        <button class="activity-header__back" onclick="if(history.length>1){history.back();}else{window.location.href='../atividades.html';}" aria-label="Voltar"
             style="background: rgba(255,255,255,0.2); color: white; border: none;">
             <i class="fi fi-br-arrow-left"></i>
         </button>
@@ -201,7 +205,7 @@
             <div class="progress-inline__bar" style="background: rgba(255,255,255,0.3);">
                 <div class="progress-inline__fill" id="progressFill" style="width:0%; background: white;"></div>
             </div>
-            <span class="progress-inline__text" id="progressText" style="color: white;">0/6</span>
+            <span class="progress-inline__text" id="progressText" style="color: white;">0/5</span>
         </div>
     </div>
 
@@ -214,8 +218,8 @@
         </div>
 
         <div class="animal-name-display hidden" id="nameDisplay">
-            <div class="en-name" id="enName">COW</div>
-            <div class="pt-name" id="ptName">Vaca</div>
+            <div class="en-name" id="enName">DUCK</div>
+            <div class="pt-name" id="ptName">Pato</div>
             <button class="sound-btn" id="soundBtn" onclick="speakCurrent()">
                 <i class="fi fi-br-volume"></i> Ouvir novamente
             </button>
@@ -227,7 +231,7 @@
     <!-- MASCOT BAR -->
     <div class="mascot-bar">
         <img src="../../public/assets/imagens/dinoatividade.png" alt="Mascote" class="mascot-bar__img">
-        <div class="mascot-bar__bubble" id="mascotMsg">Clique nos animais para aprender em inglês! 🐄</div>
+        <div class="mascot-bar__bubble" id="mascotMsg">Clique nos animais para aprender em inglês! 🐥</div>
     </div>
 </div>
 
@@ -259,12 +263,11 @@
 <script src="../../public/js/roar-storage.js"></script>
 <script>
 const ANIMALS = [
-    { id: 'cow',     label_en: 'COW',     label_pt: 'Vaca',   img: 'cow.jpg',     hint: 'Muuu!' },
-    { id: 'pig',     label_en: 'PIG',     label_pt: 'Porco',  img: 'pig.jpg',     hint: 'Óinc!' },
-    { id: 'chicken', label_en: 'CHICKEN', label_pt: 'Galinha',img: 'chicken.jpg', hint: 'Cocoricó!' },
-    { id: 'horse',   label_en: 'HORSE',   label_pt: 'Cavalo', img: 'horse.jpg',   hint: 'Iiiiih!' },
-    { id: 'sheep',   label_en: 'SHEEP',   label_pt: 'Ovelha', img: 'sheep.jpg',   hint: 'Meeeh!' },
-    { id: 'duck',    label_en: 'DUCK',    label_pt: 'Pato',   img: 'duck.jpg',    hint: 'Quack!' },
+    { id: 'duck',    label_en: 'DUCK',    label_pt: 'Pato',    img: 'duck.png',    hint: 'Quack!' },
+    { id: 'sheep',   label_en: 'SHEEP',   label_pt: 'Ovelha',  img: 'sheep.png',   hint: 'Meeeh!' },
+    { id: 'horse',   label_en: 'HORSE',   label_pt: 'Cavalo',  img: 'horse.png',   hint: 'Iiiiih!' },
+    { id: 'chicken', label_en: 'CHICKEN', label_pt: 'Galinha', img: 'chicken.png', hint: 'Cocoricó!' },
+    { id: 'pig',     label_en: 'PIG',     label_pt: 'Porco',   img: 'pig.png',     hint: 'Óinc!' },
 ];
 const IMG_BASE = '../../public/assets/imagens/modulos/fazenda/';
 let selectedAnimal = null;
